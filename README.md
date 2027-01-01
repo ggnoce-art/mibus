@@ -42,6 +42,10 @@ El GPS de los teléfonos solo funciona si el sitio está en HTTPS (o en `localho
 
 Cada bus se ve con el número y el color de su línea (`numero` y `color` en `red.json`), salvo que elijas otro color al ingresarlo. Los números son provisorios, no oficiales.
 
+## Elegir un paradero
+
+Al tocar **Estoy en** o **Voy a** se abre el mapa con los terminales y paraderos. También se puede tocar cualquier punto de un camino. Una línea cuenta como que pasa por un lugar si su camino queda a menos de 150 metros, aunque no lo tenga entre sus paradas.
+
 ## Crear recorridos de prueba
 
 En **Central > Recorridos**, toca el mapa para marcar el camino. "Ajustar a los caminos" usa el servidor público de OSRM, así que le envía esos puntos.

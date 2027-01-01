@@ -1,7 +1,7 @@
 /* global L */
 import { crearFuente } from './fuente.js';
 import { TIPOS_AVISO } from './motor/central.js';
-import { proyectar } from './motor/geo.js';
+import { proyectar, puntoEnKm } from './motor/geo.js';
 import { armarRecorrido, colorDe, horaChile, minutosHasta, proximasSalidas, ubicar } from './motor/red.js';
 
 const TESELAS = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'; // si no cargan, queda el mapa esquemático
@@ -32,9 +32,18 @@ const base = red.recorridos.map((r) => armarRecorrido(r, loc));
 
 let estado = { buses: [], recorridos: [], avisos: [], sim: { base: 0, desde: 0, factor: 1 } };
 let recorridos = new Map(base.map((r) => [r.id, r]));
-let origen = !CENTRAL && Object.hasOwn(loc, guardado('mibus-origen')) ? guardado('mibus-origen') : red.origen;
-let destino = !CENTRAL && Object.hasOwn(loc, guardado('mibus-destino')) ? guardado('mibus-destino') : '';
-let seccion = 'ver', vista = { tipo: 'lista' }, siguiendo = true, soloLinea = null, compartiendo = null, armadosDe = '';
+/* Un lugar es una localidad ('zemita') o un punto cualquiera del camino ('@-36.43,-71.80'). */
+const esPunto = (id) => /^@-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(id ?? '');
+const esLugar = (id) => Object.hasOwn(loc, id ?? '') || esPunto(id);
+const masCercana = (lat, lon) => Object.entries(loc).reduce((m, [id, p]) => { const d = Math.hypot(p.lat - lat, (p.lon - lon) * 0.8); return d < m.d ? { d, id } : m; }, { d: Infinity }).id;
+function lugar(id) {
+  if (!esPunto(id)) return loc[id];
+  const [lat, lon] = id.slice(1).split(',').map(Number);
+  return { lat, lon, nombre: `Camino, cerca de ${loc[masCercana(lat, lon)].nombre}` };
+}
+let origen = !CENTRAL && esLugar(guardado('mibus-origen')) ? guardado('mibus-origen') : red.origen;
+let destino = !CENTRAL && esLugar(guardado('mibus-destino')) ? guardado('mibus-destino') : '';
+let seccion = 'ver', vista = { tipo: 'lista' }, siguiendo = true, soloLinea = null, compartiendo = null, armadosDe = '', eligiendo = null; // eligiendo: 'origen' | 'destino' en el mapa
 
 /* ---------- Mapa ---------- */
 
@@ -49,26 +58,30 @@ L.tileLayer(TESELAS, { maxZoom: 19 }).on('tileload', () => { if (!conCalles) { c
 const lineas = new Map();
 const borrador = L.layerGroup().addTo(mapa);
 const localidades = Object.entries(loc).map(([id, p]) => {
-  const m = L.marker([p.lat, p.lon], { keyboard: false, zIndexOffset: -2000, icon: L.divIcon({ className: '', html: `<span class="ciudad ${id === red.origen ? 'principal' : p.menor ? 'menor' : ''}">${esc(p.nombre)}</span>`, iconSize: null, iconAnchor: [5, 10] }) }).addTo(mapa);
+  const m = L.marker([p.lat, p.lon], { keyboard: false, zIndexOffset: -2000, icon: L.divIcon({ className: '', html: `<span class="ciudad ${id === red.origen ? 'principal' : p.menor ? 'menor' : ''}">${id === red.origen ? `<i class="terminal">${BUS}</i>` : ''}${esc(p.nombre)}</span>`, iconSize: null, iconAnchor: [5, 10] }) }).addTo(mapa);
   m.on('click', () => {
     if (admin.creando) admin.agregarPunto({ lat: p.lat, lon: p.lon, nombre: p.nombre, loc: id });
-    else if (!CENTRAL && id !== origen) { destino = id; cambiarViaje(); }
+    else if (!CENTRAL) elegirLugar(id);
   });
   return { id, m };
 });
+// De cerca se ve cada terminal. De lejos, San Carlos los representa a todos.
+for (const t of red.terminales ?? []) if (t.lat) L.marker([t.lat, t.lon], { keyboard: false, zIndexOffset: -1500, title: `Terminal ${t.nombre}, ${t.direccion}`, icon: L.divIcon({ className: '', html: `<span class="ciudad de-terminal"><i class="terminal">${BUS}</i>Terminal ${esc(t.nombre)}</span>`, iconSize: null, iconAnchor: [12, 12] }) }).addTo(mapa).on('click', () => { if (!CENTRAL) elegirLugar(red.origen); });
+const pines = L.layerGroup().addTo(mapa);
 const nivelZoom = () => {
   const z = mapa.getZoom();
   $('mapa').classList.toggle('medio', z < 11.5);
   $('mapa').classList.toggle('muy-lejos', z < 9.5);
+  $('mapa').classList.toggle('cerca', z >= 13);
 };
 mapa.on('zoomend', nivelZoom); nivelZoom();
-mapa.on('click', (ev) => { if (admin.creando) admin.agregarPunto({ lat: +ev.latlng.lat.toFixed(5), lon: +ev.latlng.lng.toFixed(5) }); });
+mapa.on('click', (ev) => { if (admin.creando) admin.agregarPunto({ lat: +ev.latlng.lat.toFixed(5), lon: +ev.latlng.lng.toFixed(5) }); else if (eligiendo) tocarMapa(ev.latlng); });
 mapa.on('dragstart', () => { if (vista.tipo === 'bus') { siguiendo = false; botonSeguir(); } });
 
 /* El panel tapa parte del mapa: abajo en el teléfono, a la izquierda en pantallas anchas. */
 const ancha = matchMedia('(min-width: 900px)');
 const panel = $('panel');
-const alturas = () => ({ baja: 148, media: Math.round(innerHeight * 0.54), alta: innerHeight - 64 });
+const alturas = () => ({ baja: 148, media: Math.round(innerHeight * 0.54), alta: innerHeight - 64, ...(eligiendo ? { baja: 236 } : {}) });
 const tapado = () => (ancha.matches ? { x: panel.getBoundingClientRect().right, y: 0 } : { x: 0, y: Math.min(alturas()[panel.dataset.hoja], alturas().media) });
 function ponerHoja(n) {
   panel.dataset.hoja = n;
@@ -118,6 +131,7 @@ function armar() {
   const firma = JSON.stringify(estado.recorridos.map((r) => r.id));
   if (firma === armadosDe) return;
   armadosDe = firma;
+  kms.clear();
   recorridos = new Map([...base, ...estado.recorridos.map((r) => armarRecorrido(r, loc))].map((r) => [r.id, r]));
   for (const [id, l] of lineas) if (!recorridos.has(id)) { l.borde.remove(); l.remove(); lineas.delete(id); }
   for (const r of recorridos.values()) {
@@ -128,10 +142,8 @@ function armar() {
     lineas.set(r.id, l);
   }
   if (CENTRAL) return;
-  const extra = [...recorridos.values()].filter((r) => r.prueba);
-  $('destino').innerHTML = `<option value="">Cualquier destino</option>${opcionesLoc()}${extra.length ? `<optgroup label="Recorridos de prueba">${extra.map((r) => `<option value="r:${esc(r.id)}">${esc(r.nombre)}</option>`).join('')}</optgroup>` : ''}`;
   if (destino.startsWith('r:') && !recorridos.has(destino.slice(2))) destino = '';
-  $('destino').value = destino;
+  nombrarViaje();
 }
 
 /* ---------- Buses en vivo ---------- */
@@ -139,10 +151,25 @@ function armar() {
 const marcas = new Map(); // id -> { m, lat, lon, html }
 let ubicados = [];
 
+/** Dónde pasa un recorrido por ese lugar: { km, nombre }, o null. Cuenta aunque la localidad no esté entre
+    sus paradas: en el campo la micro para donde la hagan parar. */
+const kms = new Map();
+function paradaEn(r, id) {
+  const suya = r.paradas.find((p) => p.loc === id);
+  if (suya) return suya;
+  const k = `${r.id} ${id}`;
+  if (!kms.has(k)) {
+    if (kms.size > 500) kms.clear();
+    const l = lugar(id), p = proyectar(r.linea, l.lat, l.lon);
+    kms.set(k, p.lejos < 0.15 ? { km: p.km, nombre: l.nombre } : null);
+  }
+  return kms.get(k);
+}
+
 /** Kilómetros de origen y destino en un recorrido, si sirve para este viaje. */
 function tramoDe(r) {
   if (destino.startsWith('r:')) return r.id === destino.slice(2) ? { a: 0, b: r.linea.largo, sentido: 0 } : null;
-  const a = r.paradas.find((p) => p.loc === origen), b = destino ? r.paradas.find((p) => p.loc === destino) : null;
+  const a = paradaEn(r, origen), b = destino ? paradaEn(r, destino) : null;
   if (!a || (destino && !b)) return null;
   return { a: a.km, b: b?.km, sentido: b ? Math.sign(b.km - a.km) : 0 };
 }
@@ -193,8 +220,7 @@ function pintarAvisosMapa() {
 
 const hace = (seg) => (seg < 60 ? 'recién' : `hace ${Math.round(seg / 60)} min`);
 const cercaDe = (a) => {
-  const [, p] = Object.entries(loc).reduce((m, x) => { const d = Math.hypot(x[1].lat - a.lat, (x[1].lon - a.lon) * 0.8); return d < m[0] ? [d, x[1]] : m; }, [Infinity, null]);
-  return `cerca de ${p.nombre}`;
+  return `cerca de ${loc[masCercana(a.lat, a.lon)].nombre}`;
 };
 const enMin = (m) => (m < 1 ? 'Ahora' : m < 60 ? `${Math.round(m)} min` : `${Math.floor(m / 60)} h ${Math.round(m % 60)} min`);
 function donde(r, u) {
@@ -226,19 +252,23 @@ function filaBus({ b, r, u, falta }) {
 }
 
 function salidasHtml(ahora) {
-  if (origen !== red.origen || destino.startsWith('r:')) return '';
+  if (destino.startsWith('r:')) return '';
+  const enTerminal = origen === red.origen;
   const filas = base.filter((r) => tramoDe(r)).map((r) => {
     const p = proximasSalidas(r, ahora, red.zonaHoraria);
     if (!p) return '';
     const cuando = p.enDias === 0 ? 'Hoy' : p.enDias === 1 ? 'Mañana' : DIAS[p.dia][0].toUpperCase() + DIAS[p.dia].slice(1);
-    return `<li>${figuraLinea(r)}<div><b>${esc(r.nombre)}</b>${destino ? `<small>${esc(r.empresas.join(', '))}</small>` : ''}${destino && r.tambienPasa ? `<small>También por ${esc(r.tambienPasa.join(', '))}</small>` : ''}</div><span class="horas">${p.horas.slice(0, 3).join('  ')}<small>${cuando}</small></span></li>`;
+    return `<li>${figuraLinea(r)}<div><b>${esc(r.nombre)}</b>${destino ? `<small>${esc(r.empresas.join(', '))}</small>` : ''}${enTerminal && r.terminales ? `<small>Terminal ${esc(r.terminales.join(' o '))}</small>` : ''}${destino && r.tambienPasa ? `<small>También por ${esc(r.tambienPasa.join(', '))}</small>` : ''}</div><span class="horas">${p.horas.slice(0, enTerminal ? 3 : 2).join('  ')}<small>${cuando}</small></span></li>`;
   }).join('');
-  return `<h3>Salidas desde San Carlos</h3><ul class="lista salidas">${filas}</ul>
-    <p class="nota">Horarios de la <a href="https://www.sancarlos.cl/pdf/tto-HorarioBuses.pdf" target="_blank" rel="noopener">Municipalidad</a>, sin fecha. Confirma en el terminal, sobre todo en feriados.</p>`;
+  if (!filas) return '';
+  return `<h3>${enTerminal ? 'Salidas desde San Carlos' : 'Micros que pasan por aquí'}</h3><ul class="lista salidas">${filas}</ul>
+    <p class="nota">${enTerminal ? '' : 'La hora es la de salida desde San Carlos. '}Horarios de la <a href="https://www.sancarlos.cl/pdf/tto-HorarioBuses.pdf" target="_blank" rel="noopener">Municipalidad</a>, sin fecha. Confirma en el terminal, sobre todo en feriados.</p>`;
 }
 
+const numeros = (rs) => rs.map((r) => `<i class="numero" style="--bus:${esc(colorDe(r))}">${esc(r.numero)}</i>`).join('');
+
 function pintarLista(ahora) {
-  const nombreO = loc[origen].nombre;
+  const nombreO = lugar(origen).nombre;
   const sirven = ubicados.flatMap((x) => {
     const t = tramoDe(x.r);
     if (!t || x.u.nivel === 'sin-senal') return [];
@@ -255,10 +285,12 @@ function pintarLista(ahora) {
     return falta == null ? [] : [{ ...x, falta }];
   }).sort((a, b) => a.falta - b.falta);
   const prueba = estado.recorridos.find((r) => `r:${r.id}` === destino);
-  const titulo = prueba ? prueba.nombre : destino ? `Hacia ${loc[destino].nombre}` : 'Próximos buses';
+  const titulo = prueba ? prueba.nombre : destino ? `Hacia ${lugar(destino).nombre}` : origen === red.origen ? 'Próximos buses' : nombreO;
   const hay = [...recorridos.values()].some((r) => tramoDe(r));
-  return `<h2>${esc(titulo)}</h2>
+  const pasan = origen === red.origen || destino ? [] : [...recorridos.values()].filter(tramoDe);
+  return `<h2>${esc(titulo)}</h2>${pasan.length ? `<p class="pasan">${pasan.length === 1 ? 'Pasa la línea' : 'Pasan las líneas'} ${numeros(pasan)}</p>` : ''}
     ${prueba ? `<ol>${pasaron.map(filaBus).join('') || '<li class="nota">Este recorrido no tiene buses.</li>'}</ol>` : `
+    ${destino || origen === red.origen ? '' : '<h3>Vienen de camino</h3>'}
     ${vienen.length ? `<ol>${vienen.slice(0, 8).map(filaBus).join('')}</ol>${vienen.length > 8 ? `<p class="nota">Y ${vienen.length - 8} más en el mapa.</p>` : ''}` : `<p class="nota">${hay ? destino ? 'Ningún bus con señal va llegando en ese sentido.' : 'Ningún bus con señal viene hacia acá en este momento.' : `No hay un recorrido directo cargado. Prueba con un transbordo en ${esc(loc[red.origen].nombre)}.`}</p>`}
     ${vuelven.length ? `<h3>Vienen de vuelta a ${esc(nombreO)}</h3><ol>${vuelven.slice(0, 4).map(filaBus).join('')}</ol>` : ''}
     ${pasaron.length && destino ? `<h3>Ya pasaron</h3><ol>${pasaron.slice(0, 5).map(filaBus).join('')}</ol>` : ''}`}
@@ -267,11 +299,12 @@ function pintarLista(ahora) {
 
 function pintarBus({ b, r, u }, ahora) {
   const orden = u.sentido === -1 ? [...r.paradas].reverse() : r.paradas, s = u.sentido === -1 ? -1 : 1;
-  const mia = !u.fuera && r.paradas.find((p) => p.loc === origen), falta = mia ? minutosHasta(r, u, mia.km) : null;
+  const mia = !u.fuera && paradaEn(r, origen), falta = mia ? minutosHasta(r, u, mia.km) : null;
   const items = orden.map((p) => {
     const m = u.nivel === 'sin-senal' ? null : minutosHasta(r, u, p.km);
     return { o: p.km * s, html: `<li class="parada ${m == null && u.sentido ? 'pasada' : ''} ${p === mia ? 'mia' : ''}"><span>${esc(p.nombre)}</span><span>${m == null ? '' : enMin(m)}</span></li>` };
   });
+  if (mia && !r.paradas.includes(mia)) items.push({ o: mia.km * s, html: `<li class="parada mia"><span>${esc(esPunto(origen) ? 'Estás aquí' : mia.nombre)}</span><span>${falta == null ? '' : enMin(falta)}</span></li>` });
   for (const a of estado.avisos) {
     const p = proyectar(r.linea, a.lat, a.lon);
     if (p.lejos < 1.5) items.push({ o: p.km * s + 0.02, html: `<li class="alerta">${rombo(a.tipo)}<button type="button" id="ha-${esc(a.id)}" data-aviso="${esc(a.id)}">${TIPOS_AVISO[a.tipo]}, ${hace((ahora - a.t) / 1000)}</button></li>` });
@@ -282,7 +315,7 @@ function pintarBus({ b, r, u }, ahora) {
   return `<button type="button" class="volver" id="volver" data-volver>${ATRAS}Buses</button>
     <h2 class="con-figura">${figura(b)}${u.sentido ? `A ${esc(punta(r, u))}` : esc(r.nombre)}</h2>
     <p class="nota">${esc([`Línea ${r.numero}`, `bus ${b.numero}`, b.empresa, b.patente].filter(Boolean).join(', '))}</p>
-    <p class="grande">${falta != null ? `${falta < 1 ? 'Llegando' : enMin(falta)} ${falta < 1 ? 'a' : 'para'} ${esc(mia.nombre)}` : esc(donde(r, u))}</p>
+    <p class="grande">${falta != null ? `${falta < 1 ? 'Llegando' : enMin(falta)} ${falta < 1 ? 'a' : 'para'} ${esc(esPunto(origen) ? 'donde estás' : mia.nombre)}` : esc(donde(r, u))}</p>
     ${b.prueba ? '' : `<p>${senalHtml(b, u)}</p>`}
     ${b.ocupacion ? `<p class="nota">${b.ocupacion.valor === 'lleno' ? 'Avisaron que viene lleno' : 'Avisaron que quedan asientos'}, ${hace((ahora - b.ocupacion.t) / 1000)}.</p>` : ''}
     <ol class="huincha" style="--ruta:${esc(color(b, r))}">${items.map((x) => x.html).join('')}</ol>
@@ -329,14 +362,14 @@ function lineasVisibles() {
   return destino || origen !== red.origen ? new Set(sirven) : null;
 }
 function marcarRutas() {
-  const ids = lineasVisibles(), b = vista.tipo === 'bus' && estado.buses.find((x) => x.id === vista.id);
+  const ids = eligiendo ? lineasPara(eligiendo) : lineasVisibles(), b = vista.tipo === 'bus' && estado.buses.find((x) => x.id === vista.id);
   const r = ids?.size === 1 ? recorridos.get([...ids][0]) : null;
   resaltar(ids, r ? color(b || {}, r) : '');
   const suyas = ids && new Set([...ids].flatMap((id) => recorridos.get(id)?.paradas.map((p) => p.loc) ?? []));
-  for (const { id, m } of localidades) m.getElement()?.classList.toggle('fuera-de-linea', !!suyas && !suyas.has(id));
+  for (const { id, m } of localidades) m.getElement()?.classList.toggle('fuera-de-linea', !!suyas && !suyas.has(id) && id !== origen && id !== destino);
 }
 function botonSeguir() {
-  if (!CENTRAL) $('viaje').hidden = vista.tipo !== 'lista';
+  if (!CENTRAL) { $('viaje').hidden = vista.tipo !== 'lista' || !!eligiendo; $('cuerpo').hidden = !!eligiendo; $('elegir').hidden = !eligiendo; }
   const con = vista.tipo === 'bus' && seccion === 'ver';
   $('seguir').hidden = !con || siguiendo;
 }
@@ -347,6 +380,7 @@ function cinta() {
 }
 
 function abrir(v) {
+  if (eligiendo) cerrarElegir();
   vista = v; siguiendo = true;
   if (panel.dataset.hoja !== 'media') ponerHoja('media');
   if (v.tipo === 'bus') {
@@ -470,34 +504,119 @@ if (CENTRAL) {
   reloj(); setInterval(reloj, 1_000);
   const portada = () => { $('ingreso').showModal(); $('ingreso').focus(); };
   if (!guardado('mibus-entro')) portada();
-  $('salir').addEventListener('click', () => { guardar('mibus-entro', ''); vista = { tipo: 'lista' }; cambiarViaje(); portada(); });
+  $('salir').addEventListener('click', () => { guardar('mibus-entro', ''); if (eligiendo) cerrarElegir(); vista = { tipo: 'lista' }; cambiarViaje(); portada(); });
   $('entrar').addEventListener('click', entrar);
   $('ingreso').addEventListener('cancel', (ev) => { ev.preventDefault(); entrar(); });
 }
 $('detener').addEventListener('click', () => detener('Dejaste de compartir tu ubicación.'));
 $('seguir').addEventListener('click', () => { siguiendo = true; botonSeguir(); mover(); });
 
+/* ---------- Elegir un paradero en el mapa ---------- */
+
+const sinTildes = (x) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+/** Al elegir destino, solo las líneas que pasan por donde está la persona. */
+const lineasPara = (campo) => (campo === 'destino' ? new Set([...recorridos.values()].filter((r) => paradaEn(r, origen)).map((r) => r.id)) : null);
+
+function nombrarViaje() {
+  const prueba = destino.startsWith('r:') && recorridos.get(destino.slice(2));
+  $('origen-nombre').textContent = origen === red.origen ? 'San Carlos, terminal' : lugar(origen).nombre;
+  $('destino-nombre').textContent = prueba ? prueba.nombre : destino ? lugar(destino).nombre : 'Cualquier destino';
+}
+function abrirElegir(campo) {
+  eligiendo = campo; vista = { tipo: 'lista' }; soloLinea = null;
+  $('elegir-titulo').textContent = campo === 'origen' ? '¿Dónde estás?' : '¿A dónde vas?';
+  $('elegir-ayuda').textContent = 'Toca un paradero en el mapa, o cualquier punto del camino.';
+  $('buscar').value = '';
+  $('mapa').classList.add('eligiendo');
+  botonSeguir(); marcarRutas(); pintarOpciones();
+  ponerHoja('baja'); $('elegir').scrollTop = 0;
+  const ids = lineasPara(campo), rs = ids && [...recorridos.values()].filter((r) => ids.has(r.id));
+  if (campo === 'destino' && rs.length && rs.length < 8) encuadrar(rs.flatMap((r) => r.linea.puntos));
+  else { const c = lugar(origen); centrar(c.lat, c.lon, 11.5); }
+}
+function cerrarElegir() {
+  eligiendo = null;
+  $('mapa').classList.remove('eligiendo');
+  $('buscar').blur();
+  botonSeguir(); marcarRutas();
+}
+function pintarOpciones() {
+  const q = sinTildes($('buscar').value.trim()), ids = lineasPara(eligiendo);
+  const filas = Object.entries(loc).filter(([id, p]) => sinTildes(p.nombre).includes(q) && !(eligiendo === 'destino' && id === origen)).map(([id, p]) => {
+    const pasan = [...recorridos.values()].filter((r) => (!ids || ids.has(r.id)) && paradaEn(r, id));
+    return { id, nombre: id === red.origen ? 'San Carlos, terminal' : p.nombre, pasan, primero: id === red.origen };
+  }).filter((x) => x.pasan.length).sort((a, b) => b.primero - a.primero || a.nombre.localeCompare(b.nombre, 'es'));
+  const extra = eligiendo === 'destino' ? [...recorridos.values()].filter((r) => r.prueba && sinTildes(r.nombre).includes(q)).map((r) => ({ id: `r:${r.id}`, nombre: r.nombre, pasan: [r] })) : [];
+  const todas = [...(eligiendo === 'destino' && !q ? [{ id: '', nombre: 'Cualquier destino', pasan: [] }] : []), ...filas, ...extra];
+  $('opciones').innerHTML = todas.map((x) => `<li><button type="button" class="opcion-lugar" data-lugar="${esc(x.id)}"><b>${esc(x.nombre)}</b>${x.pasan.length ? `<span class="numeros">${x.pasan.length > 6 ? `${x.pasan.length} líneas` : numeros(x.pasan)}</span>` : ''}</button></li>`).join('') || '<li class="nota">No hay un paradero con ese nombre.</li>';
+}
+/** Con la pantalla de elegir abierta fija ese campo. Si no, tocar un paradero muestra lo que viene hacia él. */
+function elegirLugar(id) {
+  const campo = eligiendo ?? 'origen';
+  if (campo === 'destino' && id === origen) { decir('Ahí es donde estás. Elige otro paradero.'); return; }
+  if (campo === 'destino') destino = id;
+  else {
+    origen = id;
+    if (!eligiendo) destino = '';
+    else if (destino && !destino.startsWith('r:') && destino !== id && ![...recorridos.values()].some(tramoDe)) { decir(`Desde ahí no hay micro directa a ${lugar(destino).nombre}. Te mostramos las que pasan.`); destino = ''; }
+  }
+  if (eligiendo) cerrarElegir();
+  if (panel.dataset.hoja !== 'media') ponerHoja('media');
+  cambiarViaje();
+  $('cuerpo').scrollTop = 0;
+}
+function tocarMapa(ll) {
+  const px = (lat, lon) => mapa.latLngToContainerPoint([lat, lon]).distanceTo(mapa.latLngToContainerPoint(ll)), ids = lineasPara(eligiendo);
+  const sirven = [...recorridos.values()].filter((r) => !ids || ids.has(r.id));
+  const paradas = Object.entries(loc).filter(([id]) => sirven.some((r) => paradaEn(r, id))).map(([id, p]) => ({ id, d: px(p.lat, p.lon) })).sort((a, b) => a.d - b.d);
+  if (paradas[0]?.d < 26) return elegirLugar(paradas[0].id);
+  const cerca = sirven.map((r) => { const { km, lejos } = proyectar(r.linea, ll.lat, ll.lng); const [lat, lon] = puntoEnKm(r.linea, km); return { lat, lon, lejos }; }).sort((a, b) => a.lejos - b.lejos)[0];
+  if (cerca && px(cerca.lat, cerca.lon) < 30) return elegirLugar(`@${cerca.lat.toFixed(5)},${cerca.lon.toFixed(5)}`);
+  decir('Por ahí no pasa ningún recorrido. Toca un paradero o una línea.');
+}
+function ponerPines() {
+  pines.clearLayers();
+  for (const [id, clase] of [[origen, 'aca'], [destino, 'alla']]) {
+    if (!id || id.startsWith('r:') || id === red.origen) continue;
+    const p = lugar(id);
+    L.marker([p.lat, p.lon], { interactive: false, keyboard: false, zIndexOffset: 1500, icon: L.divIcon({ className: '', html: `<span class="pin ${clase}"></span>`, iconSize: [0, 0] }) }).addTo(pines);
+  }
+}
+
 function opcionesLoc() { return Object.entries(loc).sort((a, b) => a[1].nombre.localeCompare(b[1].nombre, 'es')).map(([id, p]) => `<option value="${esc(id)}">${esc(p.nombre)}</option>`).join(''); }
 $('leyenda').innerHTML = LEYENDA.map(([c, t]) => `<li class="${c}">${c === 'l-bus' ? `<span class="bus">${BUS}</span>` : '<i></i>'}${t}</li>`).join('');
+/** Donde estoy, a dónde voy y los buses que llegan primero. */
+function puntosDelViaje() {
+  const o = lugar(origen), d = destino && lugar(destino);
+  const buses = ubicados.flatMap((x) => { const t = tramoDe(x.r); if (!t || x.u.nivel === 'sin-senal' || (t.sentido && x.u.sentido !== t.sentido)) return []; const falta = minutosHasta(x.r, x.u, t.a); return falta == null ? [] : [{ ...x.u, falta }]; }).sort((a, b) => a.falta - b.falta).slice(0, 2);
+  return [o, ...(d ? [d] : []), ...buses].map((p) => [p.lat, p.lon]);
+}
 function cambiarViaje() {
   if (origen === destino) destino = '';
   if (!CENTRAL) {
-    $('origen').value = origen; $('destino').value = destino;
+    nombrarViaje(); ponerPines();
     guardar('mibus-origen', origen); guardar('mibus-destino', destino);
   }
   vista = { tipo: 'lista' };
-  const ids = lineasVisibles(), rs = ids ? [...recorridos.values()].filter((r) => ids.has(r.id)) : [];
-  encuadrar(rs.length ? rs.flatMap((r) => r.linea.puntos) : ['chillan', 'torrecillas', 'san-gregorio', 'san-fabian'].map((k) => [loc[k].lat, loc[k].lon]));
+  const ids = lineasVisibles(), rs = ids && !(!CENTRAL && origen !== red.origen) ? [...recorridos.values()].filter((r) => ids.has(r.id)) : [];
+  mover();
+  if (!CENTRAL && origen !== red.origen && !destino.startsWith('r:')) encuadrar(puntosDelViaje());
+  else encuadrar(rs.length ? rs.flatMap((r) => r.linea.puntos) : ['chillan', 'torrecillas', 'san-gregorio', 'san-fabian'].map((k) => [loc[k].lat, loc[k].lon]));
   mover(); marcarRutas(); botonSeguir(); pintar();
 }
 if (!CENTRAL) {
-  $('origen').innerHTML = $('lugar').innerHTML = opcionesLoc();
-  $('origen').addEventListener('change', (e) => { origen = e.target.value; cambiarViaje(); });
-  $('destino').addEventListener('change', (e) => { destino = e.target.value; cambiarViaje(); });
+  $('lugar').innerHTML = opcionesLoc();
+  for (const campo of ['origen', 'destino']) $(campo).addEventListener('click', () => abrirElegir(campo));
+  const cancelar = () => { const campo = eligiendo; cerrarElegir(); ponerHoja('media'); cambiarViaje(); $(campo).focus({ preventScroll: true }); };
+  $('elegir-cerrar').addEventListener('click', cancelar);
+  addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && eligiendo) cancelar(); });
+  $('buscar').addEventListener('input', pintarOpciones);
+  $('buscar').addEventListener('focus', () => ponerHoja('alta'));
+  $('opciones').addEventListener('click', (ev) => { const b = ev.target.closest('[data-lugar]'); if (b) elegirLugar(b.dataset.lugar); });
   $('invertir').addEventListener('click', () => { if (destino && !destino.startsWith('r:')) { [origen, destino] = [destino, origen]; cambiarViaje(); } });
 
   $('tipos-aviso').innerHTML = Object.entries(TIPOS_AVISO).map(([id, n], i) => `<label><input type="radio" name="tipo" value="${id}" ${i ? '' : 'checked'}>${rombo(id)}${n}</label>`).join('');
-  $('avisar').addEventListener('click', () => { $('lugar').value = origen; $('dialogo-aviso').showModal(); });
+  $('avisar').addEventListener('click', () => { $('lugar').value = esPunto(origen) ? masCercana(lugar(origen).lat, lugar(origen).lon) : origen; $('dialogo-aviso').showModal(); });
   $('cancelar-aviso').addEventListener('click', () => $('dialogo-aviso').close());
   $('form-aviso').addEventListener('submit', (ev) => {
     ev.preventDefault();
