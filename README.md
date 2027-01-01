@@ -83,7 +83,7 @@ Variables: `PORT`, `CLAVE_ADMIN`, `ARCHIVO_DATOS` y `TRAS_PROXY` si hay un proxy
 
 ## Seguridad y tráfico
 
-`npm test` incluye los ataques que alguna vez funcionaron: adivinar la clave, mover un bus ajeno, inundar de avisos, votar muchas veces y mandar datos malformados. Si encuentras otro, avísalo en privado desde la pestaña **Security** del repositorio.
+`npm test` incluye los ataques que alguna vez funcionaron: adivinar la clave, mover un bus ajeno, inundar de avisos, votar muchas veces y mandar datos malformados. Si encuentras otro, abre un issue pidiendo contacto, sin publicar los detalles.
 
 Para medir la carga, solo contra un servidor tuyo: `node scripts/carga.mjs http://localhost:3000 2000 30`. En un computador de 2 núcleos, compartidos con el simulador, respondió a 10.000 usuarios sin fallas: la mitad en 0,1 segundos y el 95% en menos de 1.
 
