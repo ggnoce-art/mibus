@@ -462,6 +462,11 @@ if (CENTRAL) {
   });
 } else {
   const entrar = () => { guardar('mibus-entro', '1'); $('ingreso').close(); };
+  // La hora de San Carlos, aunque el teléfono esté en otra zona horaria.
+  const enSanCarlos = (o) => new Intl.DateTimeFormat('es-CL', { timeZone: 'America/Santiago', ...o });
+  const fHora = enSanCarlos({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }), fFecha = enSanCarlos({ weekday: 'long', day: 'numeric', month: 'long' });
+  const reloj = () => { const t = new Date(); $('hora').textContent = fHora.format(t); $('fecha').textContent = fFecha.format(t); };
+  reloj(); setInterval(reloj, 1_000);
   const portada = () => { $('ingreso').showModal(); $('ingreso').focus(); };
   if (!guardado('mibus-entro')) portada();
   $('salir').addEventListener('click', () => { guardar('mibus-entro', ''); vista = { tipo: 'lista' }; cambiarViaje(); portada(); });

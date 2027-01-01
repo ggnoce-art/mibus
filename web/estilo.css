@@ -232,11 +232,18 @@ dialog select { background: var(--tarjeta) }
 #ingreso { background: light-dark(#fff, #000); width: 100vw; height: 100dvh; max-width: none; max-height: none; border-radius: 0; padding: 24px 24px calc(20px + env(safe-area-inset-bottom, 0px)); overflow-y: auto }
 #ingreso:focus { outline: 0 }
 #ingreso[open] { display: grid; grid-template-rows: 1fr auto; justify-items: center }
+#ingreso:has(.reloj) { grid-template-rows: auto 1fr auto }
+.reloj { text-align: center; padding-top: calc(28px + env(safe-area-inset-top, 0px)); font-size: 18px; font-weight: 500; color: var(--suave) }
+.reloj span::first-letter { text-transform: uppercase }
+.reloj span, .reloj time { display: block }
+.reloj time { font-size: 76px; font-weight: 600; letter-spacing: -.03em; line-height: 1.05; font-variant-numeric: tabular-nums; color: light-dark(#1c1c1e, #fff) }
+@media (max-height: 560px) { .reloj { padding-top: 0 } .reloj time { font-size: 48px } }
 .bienvenida { align-self: center; text-align: center; padding: 20px 0 }
 .bienvenida img { border-radius: 23px; box-shadow: 0 12px 34px #2344cc59 }
 #ingreso h2 { font-size: 50px; letter-spacing: -.02em; margin: 20px 0 0; line-height: 1.05 }
 .bienvenida .firma { font-size: 17px; margin-top: 4px }
 .lema { font-size: 20px; margin-top: 22px }
+@media (max-height: 460px) { .bienvenida { padding: 8px 0 } .reloj ~ .bienvenida img { display: none } #ingreso h2 { margin-top: 0 } .lema { margin-top: 8px } }
 .roles { display: grid; gap: 10px; width: min(360px, 100%) }
 .roles form { display: grid; gap: 10px; margin-bottom: 8px }
 .roles label { margin: 4px 2px 0 }
