@@ -462,6 +462,9 @@ if (CENTRAL) {
   });
 } else {
   const entrar = () => { guardar('mibus-entro', '1'); $('ingreso').close(); };
+  const portada = () => { $('ingreso').showModal(); $('ingreso').focus(); };
+  if (!guardado('mibus-entro')) portada();
+  $('salir').addEventListener('click', () => { guardar('mibus-entro', ''); vista = { tipo: 'lista' }; cambiarViaje(); portada(); });
   $('entrar').addEventListener('click', entrar);
   $('ingreso').addEventListener('cancel', (ev) => { ev.preventDefault(); entrar(); });
 }
@@ -545,7 +548,7 @@ if (CENTRAL) {
   pintarAdmin();
   $('salir').hidden = fuente.demo;
   if (!fuente.esAdmin) mostrarIngreso();
-} else if (!guardado('mibus-entro')) { $('ingreso').showModal(); $('ingreso').focus(); }
+}
 requestAnimationFrame(cuadro);
 setInterval(actualizar, fuente.demo ? 30_000 : 5_000);
 setInterval(pintar, 2_000);

@@ -272,7 +272,7 @@ dialog select { background: var(--tarjeta) }
 
 /* Central */
 #principal { margin-left: auto; font-size: 15px; font-weight: 600; background: var(--campo); border-radius: 20px; padding: 0 16px; line-height: 40px }
-#salir { margin-left: 0 }
+#principal + #salir { margin-left: 0 }
 .estado-pub { color: var(--suave); font-size: 15px; margin: 0 2px 14px; display: flex; align-items: center; gap: 8px }
 .estado-pub::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--vivo) }
 .pasos { list-style: decimal; padding-left: 22px; margin: 10px 0; font-size: 15px }
