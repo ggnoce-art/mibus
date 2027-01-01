@@ -1,0 +1,19 @@
+# Para publicar MiBus con servidor en https://render.com (New > Blueprint > este repositorio).
+# Es un plan pagado, porque el gratuito no tiene disco y los buses se perderían.
+services:
+  - type: web
+    name: mibus
+    runtime: docker
+    plan: 0.5c-512mb
+    healthCheckPath: /api/salud
+    disk:
+      name: datos
+      mountPath: /datos
+      sizeGB: 1
+    envVars:
+      - key: CLAVE_ADMIN # Render la inventa; se ve en Environment
+        generateValue: true
+      - key: ARCHIVO_DATOS
+        value: /datos/mibus.json
+      - key: TRAS_PROXY
+        value: primero

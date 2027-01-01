@@ -77,7 +77,8 @@ export async function crearServidor({ claveAdmin, archivo = null, reloj = Date.n
   };
 
   // X-Forwarded-For lo puede inventar cualquiera: solo se usa detrás de un proxy propio.
-  const ipDe = (req) => normalizarIp((trasProxy && req.headers['x-forwarded-for']?.split(',').at(-1).trim()) || req.socket.remoteAddress);
+  // Lo normal es que el proxy agregue la IP al final. Algunos, como Render, la ponen primero.
+  const ipDe = (req) => normalizarIp((trasProxy && req.headers['x-forwarded-for']?.split(',').at(trasProxy === 'primero' ? 0 : -1).trim()) || req.socket.remoteAddress);
   // Quién avisa o vota: una huella de la IP que cambia en cada inicio. Así nadie vota dos veces inventando sesiones.
   const sal = randomBytes(16);
   const quien = (req) => createHmac('sha256', sal).update(ipDe(req)).digest('hex').slice(0, 24);
@@ -226,7 +227,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const claveAdmin = process.env.CLAVE_ADMIN || randomBytes(6).toString('hex');
   if (claveAdmin.length < 10) console.warn('Aviso: CLAVE_ADMIN es corta. Usa 10 caracteres o más si MiBus queda en internet.');
   const s = await crearServidor({
-    claveAdmin, archivo: process.env.ARCHIVO_DATOS ?? fileURLToPath(new URL('../datos-locales/mibus.json', import.meta.url)), trasProxy: process.env.TRAS_PROXY === '1',
+    claveAdmin, archivo: process.env.ARCHIVO_DATOS ?? fileURLToPath(new URL('../datos-locales/mibus.json', import.meta.url)), trasProxy: process.env.TRAS_PROXY === 'primero' ? 'primero' : process.env.TRAS_PROXY === '1',
   });
   s.listen(puerto, () => {
     console.log(`MiBus en http://localhost:${puerto}`);

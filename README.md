@@ -4,7 +4,7 @@
 
 Los buses rurales de San Carlos, Ñuble, en vivo en el mapa. El chofer transmite con su teléfono, la gente ve por dónde viene su bus y puede avisar si viene lleno o si hay un taco.
 
-Beta con 15 recorridos y 20 destinos. Trae un simulador para probar con 100 buses o más sin salir a la calle.
+Beta con 18 recorridos y 59 destinos. Trae un simulador para probar con 100 buses o más sin salir a la calle.
 
 > Proyecto independiente. No tiene relación con las empresas de buses, con Red Regional, con la Municipalidad de San Carlos ni con el Ministerio de Transportes.
 
@@ -29,7 +29,7 @@ La carpeta `web/` también funciona sola, sin servidor: muestra los buses de `we
 ## Publicar
 
 - **Sin servidor:** se publica sola en GitHub Pages con cada cambio en `web/`. La Central guarda los cambios como borrador en el navegador y, al tocar **Publicar**, escribe `web/datos/flota.json` en este repositorio. Para eso pide un token de GitHub de alcance limitado (solo este repositorio, permiso Contents). Si haces un fork, cambia `REPO` en `web/fuente.js`. Aquí no hay GPS de choferes.
-- **Con servidor:** choferes con GPS en vivo. Necesita un hosting con Node 22 o Docker, HTTPS y disco permanente. Define `CLAVE_ADMIN` y `ARCHIVO_DATOS` (una ruta dentro de ese disco), y `TRAS_PROXY=1` si el hosting pone un proxy delante. Usa una sola instancia.
+- **Con servidor:** choferes con GPS en vivo. Necesita un hosting con Node 22 o Docker, HTTPS y disco permanente. Define `CLAVE_ADMIN` y `ARCHIVO_DATOS` (una ruta dentro de ese disco), y `TRAS_PROXY` si el hosting pone un proxy delante (ver Variables). Usa una sola instancia. El archivo `render.yaml` lo deja configurado para [Render](https://render.com).
 
 Las dos se pueden instalar como app desde el navegador.
 
@@ -70,7 +70,8 @@ El simulador no envía datos: la posición de un bus de prueba se calcula a part
 
 | Método | Ruta | Cuerpo |
 |---|---|---|
-| GET | `/api/estado` | Buses con su última posición, recorridos creados y avisos |
+| GET | `/api/estado` | Buses con su última posición, recorridos creados y avisos. Con `?v=` (la `v` de la respuesta anterior) llega solo lo que se mueve |
+| GET | `/api/salud` | Para que el hosting sepa que está vivo |
 | POST | `/api/chofer` | `{codigo, lat, lon}`. Sirve también para conectar un GPS instalado en el bus |
 | POST | `/api/abordo` | `{bus, lat, lon, sesion}` |
 | POST | `/api/ocupacion` | `{bus, valor: "lleno"\|"asientos"}` |
@@ -78,13 +79,19 @@ El simulador no envía datos: la posición de un bus de prueba se calcula a part
 | POST | `/api/votos` | `{id, vigente: true\|false, sesion}` |
 | GET, POST | `/api/admin` | Con `Authorization: Bearer <CLAVE_ADMIN>`. Acciones: `guardar-bus`, `borrar-bus`, `guardar-recorrido`, `borrar-recorrido`, `flota-prueba`, `borrar-pruebas`, `velocidad` |
 
-Variables: `PORT`, `CLAVE_ADMIN`, `ARCHIVO_DATOS` y `TRAS_PROXY=1` si hay un proxy propio delante.
+Variables: `PORT`, `CLAVE_ADMIN`, `ARCHIVO_DATOS` y `TRAS_PROXY` si hay un proxy propio delante: `1` si agrega la IP del visitante al final de `X-Forwarded-For`, `primero` si la pone al principio (Render).
+
+## Seguridad y tráfico
+
+`npm test` incluye los ataques que alguna vez funcionaron: adivinar la clave, mover un bus ajeno, inundar de avisos, votar muchas veces y mandar datos malformados. Si encuentras otro, avísalo en privado desde la pestaña **Security** del repositorio.
+
+Para medir la carga, solo contra un servidor tuyo: `node scripts/carga.mjs http://localhost:3000 2000 30`. En un computador de 2 núcleos, compartidos con el simulador, respondió a 10.000 usuarios sin fallas: la mitad en 0,1 segundos y el 95% en menos de 1.
 
 ## Límites de esta beta
 
 - **Los horarios pueden estar viejos.** Vienen de un [documento municipal sin fecha](https://www.sancarlos.cl/pdf/tto-HorarioBuses.pdf). Hay que confirmarlos en los terminales.
 - **Los recorridos siguen los caminos, pero no están verificados.** OSRM elige la ruta más rápida entre localidades, que puede no ser la del bus. Para recalcularlos: Actions > "Ajustar recorridos a los caminos", o `node scripts/trazados.mjs`.
-- Las localidades sin coordenadas encontradas aparecen como texto ("También por…"), no en el mapa. Falta también el recorrido de Buses Martínez a Huenutil y San Gregorio, y otros de Ñiquén.
+- Las localidades sin coordenadas encontradas aparecen como texto ("También por…"), no en el mapa. El orden de las paradas se dedujo del listado municipal y del mapa.
 - Los minutos suponen 40 km/h (50 a Chillán) y 40 segundos por parada. Hay que medirlos.
 - Buses y recorridos se guardan en un archivo; posiciones y avisos viven en memoria. Funciona con un solo proceso.
 - Una sola clave de administración para todos.
