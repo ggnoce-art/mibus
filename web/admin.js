@@ -34,7 +34,8 @@ export function crearAdmin({ red, fuente, esc, recorridos, estado, enviar, refre
         <label class="opcion"><input type="radio" name="modo" id="modo-prueba" value="prueba" ${b.prueba ? 'checked' : ''}><span>De prueba<small>Recorre la ruta solo, sin GPS</small></span></label>
         <label class="opcion"><input type="radio" name="modo" id="modo-real" value="real" ${b.prueba ? '' : 'checked'}><span>Real<small>Con el teléfono del chofer. Necesita patente</small></span></label>
       </fieldset>
-      <div class="acciones"><button type="button" class="plano" id="cancelar" data-cancelar>Cancelar</button><button class="fuerte" id="guardar-bus">Guardar bus</button></div></form>`;
+      <div class="acciones"><button type="button" class="plano" id="cancelar" data-cancelar>Cancelar</button><button class="fuerte" id="guardar-bus">Guardar</button></div>
+      ${editando === 'nuevo' ? '' : `<div class="acciones"><button type="button" class="plano" id="ver-${esc(b.id)}" data-ver="${esc(b.id)}">Ver en el mapa</button>${borrar(b.id, 'Borrar', 'Sí, borrar')}</div>`}</form>`;
   }
 
   function buses() {
@@ -49,10 +50,10 @@ export function crearAdmin({ red, fuente, esc, recorridos, estado, enviar, refre
         ${pruebas ? `<div class="linea"><span id="t-vel">Velocidad</span><div class="grupo" role="group" aria-labelledby="t-vel">${FACTORES.map((f) => `<button type="button" id="vel-${f}" data-factor="${f}" aria-pressed="${estado().sim.factor === f}">${f === 1 ? 'Real' : `×${f}`}</button>`).join('')}</div></div>
         ${borrar('pruebas', 'Borrar los buses de prueba', `Sí, borrar ${pruebas} buses`)}` : ''}
       </div>
-      <label for="filtro" class="solo-lector">Buscar bus</label><input id="filtro" type="search" placeholder="Buscar por número, patente, empresa o recorrido" value="${esc(filtro)}">
+      <label for="filtro" class="solo-lector">Buscar bus</label><input id="filtro" type="search" placeholder="Buscar" value="${esc(filtro)}">
       <ul class="lista" id="lista-buses">${ver.slice(0, 60).map((b) => `<li>${figura(b)}<div><b>Bus ${esc(b.numero)}</b> ${esc(nombre[b.recorrido] ?? '')}<small>${esc([b.empresa, b.patente].filter(Boolean).join(', '))}${b.prueba && b.empresa !== 'Bus de prueba' ? ', de prueba' : ''}</small>
         ${b.prueba ? '' : `<small>Código del chofer: <code>${esc(b.codigo)}</code>${fuente.demo ? '' : `. <a href="chofer.html#${esc(b.codigo)}" target="_blank" rel="noopener">Abrir para el chofer</a>`}</small>`}</div>
-        <span class="botonera"><button type="button" class="plano" id="ver-${esc(b.id)}" data-ver="${esc(b.id)}">Ver</button><button type="button" class="plano" id="editar-${esc(b.id)}" data-editar="${esc(b.id)}">Editar</button>${borrar(b.id, 'Borrar', 'Sí, borrar')}</span></li>`).join('')}</ul>
+        <button type="button" class="texto" id="editar-${esc(b.id)}" data-editar="${esc(b.id)}" aria-label="Editar bus ${esc(b.numero)}">Editar</button></li>`).join('')}</ul>
       ${ver.length > 60 ? `<p class="nota">Hay ${ver.length - 60} más. Usa el buscador.</p>` : ''}
       ${fuente.demo ? '<p class="nota">En esta demo los buses quedan guardados solo en este navegador, y los reales no reciben GPS. Para eso hay que instalar MiBus en un servidor.</p>' : ''}`;
   }
@@ -73,12 +74,13 @@ export function crearAdmin({ red, fuente, esc, recorridos, estado, enviar, refre
     if (nuevo) return creador();
     const cuenta = {};
     for (const b of estado().buses) cuenta[b.recorrido] = (cuenta[b.recorrido] ?? 0) + 1;
-    const fila = (r) => `<li>${figuraLinea(r)}<div><b>${esc(r.nombre)}</b><small>${esc(r.paradas.map((p) => p.nombre).join(', '))}</small><small>${Math.round(r.linea.largo)} km en el mapa, ${cuenta[r.id] ?? 0} buses${r.prueba ? '' : `, ${salidasDelDia(r, 'semana').length} salidas de lunes a viernes`}</small></div>
-      <span class="botonera"><button type="button" class="plano" id="mostrar-${esc(r.id)}" data-mostrar="${esc(r.id)}">Ver</button>${r.prueba ? borrar(`r-${r.id}`, 'Borrar', 'Sí, borrar con sus buses') : ''}</span></li>`;
+    const cuantos = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+    const fila = (r) => `<li>${figuraLinea(r)}<div><b>${esc(r.nombre)}</b><small>${Math.round(r.linea.largo)} km, ${cuantos(cuenta[r.id] ?? 0, 'bus', 'buses')}${r.prueba ? '' : `, ${cuantos(salidasDelDia(r, 'semana').length, 'salida', 'salidas')}`}</small></div>
+      <span class="botonera"><button type="button" class="texto" id="mostrar-${esc(r.id)}" aria-label="Ver ${esc(r.nombre)} en el mapa" data-mostrar="${esc(r.id)}">Ver</button>${r.prueba ? borrar(`r-${r.id}`, 'Borrar', 'Sí, borrar con sus buses') : ''}</span></li>`;
     const propios = recorridos().filter((r) => r.prueba);
     return `<h2>Recorridos</h2><button type="button" class="fuerte ancho" id="nuevo-rec" data-nuevo-rec>Crear recorrido de prueba</button>${dibujo.solo() ? '<button type="button" class="plano ancho" id="todas" data-todas>Ver todas las líneas en el mapa</button>' : ''}
       <h3>De prueba</h3>${propios.length ? `<ul class="lista">${propios.map(fila).join('')}</ul>` : '<p class="nota">Aún no creas ninguno.</p>'}
-      <h3>Desde San Carlos</h3><ul class="lista">${recorridos().filter((r) => !r.prueba).map(fila).join('')}</ul>`;
+      <h3>Desde San Carlos</h3><ul class="lista">${recorridos().filter((r) => !r.prueba).map(fila).join('')}</ul><p class="nota">Salidas por día, de lunes a viernes.</p>`;
   }
 
   const html = () => (!fuente.esAdmin ? clave() : `<div class="grupo pestanas" role="group" aria-label="Qué administrar"><button type="button" id="p-buses" data-pestana="buses" aria-pressed="${pestana === 'buses'}">Buses</button><button type="button" id="p-rutas" data-pestana="rutas" aria-pressed="${pestana === 'rutas'}">Recorridos</button></div>
@@ -118,6 +120,7 @@ export function crearAdmin({ red, fuente, esc, recorridos, estado, enviar, refre
       if (k === 'pruebas') await enviar(() => fuente.administrar('borrar-pruebas'), 'Buses de prueba borrados.');
       else if (k.startsWith('r-')) await enviar(() => fuente.administrar('borrar-recorrido', { id: k.slice(2) }), 'Recorrido borrado.');
       else await enviar(() => fuente.administrar('borrar-bus', { id: k }), 'Bus borrado.');
+      editando = null; refrescar();
     } else if ('nuevoRec' in d) { nuevo = { nombre: '', puntos: [], trazo: null, buses: 2 }; redibujar(); dibujo.irAlMapa(); }
     else if ('dejar' in d) { nuevo = null; redibujar(); }
     else if (d.quitar) { nuevo.puntos.splice(Number(d.quitar), 1); nuevo.trazo = null; redibujar(); }

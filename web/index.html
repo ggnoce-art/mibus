@@ -3,9 +3,11 @@
 <head>
 <meta charset="utf-8">
 <title>MiBus San Carlos</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c1c1e" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="description" content="Buses rurales de San Carlos, Ñuble, en vivo en el mapa.">
-<meta name="theme-color" content="#00573d">
 <link rel="icon" href="icono.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icono-180.png">
 <link rel="manifest" href="manifest.json">
@@ -13,55 +15,51 @@
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
-<header class="letrero">
-  <div class="marco">
-    <div class="marca">
-      <h1><span class="solo-lector">MiBus</span><span class="logo" aria-hidden="true">M<span class="i">ı<svg viewBox="0 0 24 24"><path d="M12 1l3.2 7.3 7.9.8-6 5.3 1.8 7.8L12 18.1l-6.9 4.1 1.8-7.8-6-5.3 7.9-.8z"/></svg></span>Bus</span></h1><span class="firma">by Isha’s</span>
-      <nav aria-label="Secciones"><button type="button" id="ir-ver" data-seccion="ver">Ver buses</button><button type="button" id="ir-admin" data-seccion="admin">Administrar</button><button type="button" id="salir">Salir</button></nav>
-    </div>
-    <div class="viaje" id="viaje">
-      <label for="origen">Estoy en</label><select id="origen"></select>
-      <label for="destino">Voy a</label><select id="destino"></select>
-      <button id="invertir" type="button" aria-label="Invertir origen y destino">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20V5M8 5 4 9M8 5l4 4M16 4v15M16 19l-4-4M16 19l4-4"/></svg>
-      </button>
-    </div>
-  </div>
-</header>
-
 <section class="mapa" aria-label="Mapa de buses">
   <div id="mapa"></div>
-  <div class="sobre-mapa"><p class="cinta" id="cinta" hidden></p>
-  <ul class="leyenda" id="leyenda" aria-label="Qué es cada cosa en el mapa"></ul></div>
-  <button class="flotante" id="seguir" type="button" aria-pressed="true" hidden>Seguir el bus</button>
-  <button class="flotante avisar" id="avisar" type="button">Avisar algo en la ruta</button>
+  <p class="cinta" id="cinta" hidden></p>
+  <div class="controles">
+    <button type="button" id="avisar" aria-label="Avisar algo en la ruta" title="Avisar algo en la ruta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2.8 19.5h18.4zM12 10v4.5M12 17v.2"/></svg></button>
+    <button type="button" id="info" aria-label="Qué es cada cosa en el mapa" title="Qué es cada cosa en el mapa" aria-expanded="false" aria-controls="leyenda"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.2"/></svg></button>
+  </div>
+  <ul class="leyenda" id="leyenda" hidden></ul>
+  <button class="seguir" id="seguir" type="button" hidden>Seguir el bus</button>
 </section>
 
-<main class="panel">
-  <div id="compartiendo" class="compartiendo" hidden><span id="compartiendo-texto"></span><button id="detener" type="button">Detener</button></div>
-  <p id="mensaje" class="mensaje" role="status" hidden></p>
-  <div id="contenido"><p class="cargando">Cargando buses…</p></div>
+<main class="panel" id="panel" data-hoja="media">
+  <button type="button" class="asa" id="asa" aria-label="Agrandar o achicar el panel"></button>
+  <header class="cabeza" id="cabeza">
+    <h1><span class="solo-lector">MiBus</span><span class="logo" aria-hidden="true">M<span class="i">ı<svg viewBox="0 0 24 24"><path d="M12 1l3.2 7.3 7.9.8-6 5.3 1.8 7.8L12 18.1l-6.9 4.1 1.8-7.8-6-5.3 7.9-.8z"/></svg></span>Bus</span></h1><span class="firma">by Isha’s</span>
+    <button type="button" class="texto" id="salir">Salir</button>
+  </header>
+  <nav class="grupo" aria-label="Secciones"><button type="button" id="ir-ver" data-seccion="ver">Ver buses</button><button type="button" id="ir-admin" data-seccion="admin">Administrar</button></nav>
+  <div class="viaje" id="viaje">
+    <label for="origen">Estoy en</label><select id="origen"></select>
+    <label for="destino">Voy a</label><select id="destino"></select>
+    <button id="invertir" type="button" aria-label="Invertir origen y destino"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 19V5M8 5 4.5 8.5M8 5l3.5 3.5M16 5v14M16 19l-3.5-3.5M16 19l3.5-3.5"/></svg></button>
+  </div>
+  <div class="cuerpo" id="cuerpo">
+    <div id="compartiendo" class="compartiendo" hidden><span id="compartiendo-texto"></span><button id="detener" type="button">Detener</button></div>
+    <div id="contenido"><p class="nota">Cargando buses…</p></div>
+  </div>
 </main>
+<p id="mensaje" class="mensaje" role="status" hidden></p>
 
-<dialog id="ingreso" aria-labelledby="titulo-ingreso">
-  <div class="marco">
-    <svg class="portada" viewBox="0 0 320 120" aria-hidden="true">
-      <path d="M0 104h320" stroke="#fff" stroke-width="4"/><path d="M8 114h304" stroke="#ffc629" stroke-width="4" stroke-dasharray="26 18"/>
-      <rect x="62" y="22" width="196" height="72" rx="12" fill="#ffc629"/><path d="M62 66h196v16a12 12 0 0 1-12 12H74a12 12 0 0 1-12-12z" fill="#fff"/>
-      <path d="M76 34h28v24H76zM110 34h28v24h-28zM144 34h28v24h-28zM178 34h28v24h-28zM214 34h32a4 4 0 0 1 4 4v20h-36z" fill="#00573d"/>
-      <path d="M250 74h8v8h-8z" fill="#ffc629"/><circle cx="102" cy="94" r="13" fill="#17211d"/><circle cx="102" cy="94" r="5" fill="#fff"/><circle cx="216" cy="94" r="13" fill="#17211d"/><circle cx="216" cy="94" r="5" fill="#fff"/>
-    </svg>
+<dialog id="ingreso" tabindex="-1" autofocus aria-labelledby="titulo-ingreso">
+  <div class="bienvenida">
+    <img src="icono.svg" alt="" width="104" height="104">
     <h2 id="titulo-ingreso"><span class="solo-lector">MiBus</span><span class="logo" aria-hidden="true">M<span class="i">ı<svg viewBox="0 0 24 24"><path d="M12 1l3.2 7.3 7.9.8-6 5.3 1.8 7.8L12 18.1l-6.9 4.1 1.8-7.8-6-5.3 7.9-.8z"/></svg></span>Bus</span></h2>
     <p class="firma">by Isha’s</p>
-    <p>Buses rurales de San Carlos, en vivo. Beta</p>
-    <div class="roles">
-      <button type="button" data-rol="pasajero" class="principal">Soy pasajero<small>Ver por dónde viene mi bus</small></button>
-      <button type="button" data-rol="chofer">Soy chofer<small>Transmitir mi recorrido</small></button>
-      <form id="form-chofer" hidden><label for="codigo-chofer">Código del bus</label><input id="codigo-chofer" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-2345" required><button type="submit">Continuar</button></form>
-      <button type="button" data-rol="admin">Administro buses<small>Ingresar buses y recorridos</small></button>
-      <form id="form-admin" hidden><label for="clave-ingreso">Clave de administración</label><input id="clave-ingreso" type="password" autocomplete="current-password" required><button type="submit">Entrar</button></form>
-    </div>
+    <p class="lema">Tu bus rural, en vivo</p>
+  </div>
+  <div class="roles">
+    <button type="button" data-rol="pasajero" class="fuerte">Soy pasajero</button>
+    <button type="button" data-rol="chofer" class="plano">Soy chofer</button>
+    <form id="form-chofer" hidden><label for="codigo-chofer">Código del bus</label><input id="codigo-chofer" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-2345" required><button type="submit" class="fuerte">Continuar</button></form>
+    <button type="button" data-rol="admin" class="plano">Administro buses</button>
+    <form id="form-admin" hidden><label for="clave-ingreso">Clave de administración</label><input id="clave-ingreso" type="password" autocomplete="current-password" required><button type="submit" class="fuerte">Entrar</button></form>
     <p id="error-ingreso" class="aviso-ingreso" role="alert" hidden></p>
+    <p class="nota">San Carlos, Ñuble. Versión beta</p>
   </div>
 </dialog>
 
@@ -70,8 +68,8 @@
     <h2 id="titulo-aviso">¿Qué está pasando?</h2>
     <div class="tipos" id="tipos-aviso"></div>
     <label for="lugar">Cerca de</label><select id="lugar"></select>
-    <p class="nota">Si vas manejando, no uses el teléfono. Pídele a un acompañante que avise.</p>
-    <div class="acciones"><button type="button" class="plano" id="cancelar-aviso">Cancelar</button><button type="submit" class="fuerte">Publicar aviso</button></div>
+    <p class="nota">Si vas manejando, pídele a un acompañante que avise.</p>
+    <div class="acciones"><button type="button" class="plano" id="cancelar-aviso">Cancelar</button><button type="submit" class="fuerte">Publicar</button></div>
   </form>
 </dialog>
 

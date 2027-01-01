@@ -17,6 +17,7 @@ const quieto = matchMedia('(prefers-reduced-motion: reduce)');
 
 // Un bus visto de frente: techo, parabrisas, focos y ruedas.
 const BUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M6 2h12a3 3 0 0 1 3 3v13a2 2 0 0 1-1 1.7V21a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1v-1H8v1a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1.3A2 2 0 0 1 3 18V5a3 3 0 0 1 3-3Zm0 4v6h12V6H6Zm.8 8.6a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Zm10.4 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z"/></svg>';
+const ATRAS = '<svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8"/></svg>';
 const SIGNOS = { taco: 'M4 7h16M4 12h16M4 17h16', accidente: 'M12 4v10M12 19v.5', corte: 'M5 5l14 14M19 5 5 19' };
 const rombo = (tipo) => `<span class="rombo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${SIGNOS[tipo]}"/></svg></span>`;
 
@@ -39,7 +40,7 @@ let seccion = 'ver', vista = { tipo: 'lista' }, siguiendo = true, soloLinea = nu
 /* ---------- Mapa ---------- */
 
 const mapa = L.map('mapa', { zoomControl: false, minZoom: 8, maxZoom: 18, zoomSnap: 0.5 });
-L.control.zoom({ position: 'bottomleft', zoomInTitle: 'Acercar', zoomOutTitle: 'Alejar' }).addTo(mapa);
+L.control.zoom({ position: 'bottomright', zoomInTitle: 'Acercar', zoomOutTitle: 'Alejar' }).addTo(mapa);
 mapa.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
 mapa.attributionControl.addAttribution('© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>');
 mapa.setView([loc[red.origen].lat, loc[red.origen].lon], 11);
@@ -65,7 +66,25 @@ mapa.on('zoomend', nivelZoom); nivelZoom();
 mapa.on('click', (ev) => { if (admin.creando) admin.agregarPunto({ lat: +ev.latlng.lat.toFixed(5), lon: +ev.latlng.lng.toFixed(5) }); });
 mapa.on('dragstart', () => { if (vista.tipo === 'bus') { siguiendo = false; botonSeguir(); } });
 
-const encuadrar = (puntos) => mapa.fitBounds(L.latLngBounds(puntos).pad(0.12), { maxZoom: 14, animate: false });
+/* El panel tapa parte del mapa: abajo en el teléfono, a la izquierda en pantallas anchas. */
+const ancha = matchMedia('(min-width: 800px)');
+const panel = $('panel');
+const alturas = () => ({ baja: 148, media: Math.round(innerHeight * 0.54), alta: innerHeight - 64 });
+const tapado = () => (ancha.matches ? { x: panel.getBoundingClientRect().right, y: 0 } : { x: 0, y: Math.min(alturas()[panel.dataset.hoja], alturas().media) });
+function ponerHoja(n) {
+  panel.dataset.hoja = n;
+  panel.style.height = ancha.matches ? '' : `${alturas()[n]}px`;
+  document.documentElement.style.setProperty('--tapado', `${tapado().y}px`);
+}
+function encuadrar(puntos) {
+  const t = tapado();
+  mapa.fitBounds(L.latLngBounds(puntos), { paddingTopLeft: [t.x + 36, 64], paddingBottomRight: [64, t.y + 28], maxZoom: 14, animate: false });
+}
+/** Deja un punto al centro de la parte del mapa que se ve. */
+function centrar(lat, lon, z = mapa.getZoom()) {
+  const t = tapado();
+  mapa.setView(mapa.unproject(mapa.project([lat, lon], z).add([-t.x / 2, t.y / 2]), z), z, { animate: false });
+}
 
 const dibujo = {
   conCalles: () => conCalles,
@@ -81,7 +100,7 @@ const dibujo = {
   encuadrar(id) { const r = recorridos.get(id); if (r) { soloLinea = id; mover(); marcarRutas(); encuadrar(r.linea.puntos); this.irAlMapa(); } },
   solo: () => soloLinea,
   todas() { soloLinea = null; mover(); marcarRutas(); },
-  irAlMapa() { if (innerWidth < 800) document.querySelector('.mapa').scrollIntoView({ block: 'nearest' }); },
+  irAlMapa() { if (panel.dataset.hoja === 'alta') ponerHoja('media'); },
 };
 
 function resaltar(ids, tono = '') { // null = todos por igual
@@ -152,7 +171,7 @@ function mover() { // corre varias veces por segundo
     const f = b.prueba || quieto.matches ? 1 : 0.08;
     x.lat += (u.lat - x.lat) * f; x.lon += (u.lon - x.lon) * f;
     x.m.setLatLng([x.lat, x.lon]);
-    if (elegido && siguiendo && !mapa._animatingZoom) mapa.setView([x.lat, x.lon], mapa.getZoom(), { animate: false });
+    if (elegido && siguiendo && !mapa._animatingZoom) centrar(x.lat, x.lon);
   }
   for (const [id, x] of marcas) if (!vistos.has(id)) { x.m.remove(); marcas.delete(id); }
 }
@@ -167,7 +186,7 @@ function cuadro(t) {
 const marcasAviso = L.layerGroup().addTo(mapa);
 function pintarAvisosMapa() {
   marcasAviso.clearLayers();
-  for (const a of estado.avisos) L.marker([a.lat, a.lon], { title: `${TIPOS_AVISO[a.tipo]} ${cercaDe(a)}`, alt: `${TIPOS_AVISO[a.tipo]} ${cercaDe(a)}`, zIndexOffset: 2000, icon: L.divIcon({ className: '', html: rombo(a.tipo), iconSize: [34, 34], iconAnchor: [17, 40] }) }).addTo(marcasAviso).on('click', () => abrir({ tipo: 'aviso', id: a.id }));
+  for (const a of estado.avisos) L.marker([a.lat, a.lon], { title: `${TIPOS_AVISO[a.tipo]} ${cercaDe(a)}`, alt: `${TIPOS_AVISO[a.tipo]} ${cercaDe(a)}`, zIndexOffset: 2000, icon: L.divIcon({ className: '', html: rombo(a.tipo), iconSize: [30, 30], iconAnchor: [15, 36] }) }).addTo(marcasAviso).on('click', () => abrir({ tipo: 'aviso', id: a.id }));
 }
 
 /* ---------- Textos ---------- */
@@ -201,9 +220,9 @@ const DIAS = { Mon: 'el lunes', Tue: 'el martes', Wed: 'el miércoles', Thu: 'el
 function filaBus({ b, r, u, falta }) {
   const oc = b.ocupacion?.valor;
   return `<li><button type="button" class="fila" id="v-${esc(b.id)}" data-bus="${esc(b.id)}">
-    <span class="hora"><b>${falta == null ? '' : enMin(falta)}</b></span>
-    <span class="detalle"><span class="quien">${figura(b)}A ${esc(punta(r, u))}</span>
-    <span class="donde">${esc(donde(r, u))}${oc ? `. ${oc === 'lleno' ? 'Viene lleno' : 'Quedan asientos'}` : ''}</span>${senalHtml(b, u)}</span></button></li>`;
+    ${figura(b)}<span class="detalle"><b>A ${esc(punta(r, u))}</b>
+    <small>${esc(donde(r, u))}${oc ? `. ${oc === 'lleno' ? 'Viene lleno' : 'Quedan asientos'}` : ''}</small>${b.prueba ? '' : senalHtml(b, u)}</span>
+    <span class="hora">${falta == null ? '' : enMin(falta)}</span></button></li>`;
 }
 
 function salidasHtml(ahora) {
@@ -212,10 +231,10 @@ function salidasHtml(ahora) {
     const p = proximasSalidas(r, ahora, red.zonaHoraria);
     if (!p) return '';
     const cuando = p.enDias === 0 ? 'Hoy' : p.enDias === 1 ? 'Mañana' : DIAS[p.dia][0].toUpperCase() + DIAS[p.dia].slice(1);
-    return `<li>${figuraLinea(r)}<div><b>${esc(r.nombre)}</b><small>${esc(r.empresas.join(', '))}</small>${r.tambienPasa ? `<small>También por ${esc(r.tambienPasa.join(', '))}</small>` : ''}</div><span class="horas"><small>${cuando}</small>${p.horas.join(' ')}</span></li>`;
+    return `<li>${figuraLinea(r)}<div><b>${esc(r.nombre)}</b>${destino ? `<small>${esc(r.empresas.join(', '))}</small>` : ''}${destino && r.tambienPasa ? `<small>También por ${esc(r.tambienPasa.join(', '))}</small>` : ''}</div><span class="horas">${p.horas.slice(0, 3).join('  ')}<small>${cuando}</small></span></li>`;
   }).join('');
   return `<h3>Salidas desde San Carlos</h3><ul class="lista salidas">${filas}</ul>
-    <p class="nota">Horarios publicados por la <a href="https://www.sancarlos.cl/pdf/tto-HorarioBuses.pdf" target="_blank" rel="noopener">Municipalidad de San Carlos</a> en un documento sin fecha. Confirma en el terminal, sobre todo en feriados.</p>`;
+    <p class="nota">Horarios de la <a href="https://www.sancarlos.cl/pdf/tto-HorarioBuses.pdf" target="_blank" rel="noopener">Municipalidad</a>, sin fecha. Confirma en el terminal, sobre todo en feriados.</p>`;
 }
 
 function pintarLista(ahora) {
@@ -236,12 +255,12 @@ function pintarLista(ahora) {
     return falta == null ? [] : [{ ...x, falta }];
   }).sort((a, b) => a.falta - b.falta);
   const prueba = estado.recorridos.find((r) => `r:${r.id}` === destino);
-  const titulo = prueba ? prueba.nombre : destino ? `De ${nombreO} a ${loc[destino].nombre}` : `Buses que vienen a ${nombreO}`;
+  const titulo = prueba ? prueba.nombre : destino ? `Hacia ${loc[destino].nombre}` : 'Próximos buses';
   const hay = [...recorridos.values()].some((r) => tramoDe(r));
   return `<h2>${esc(titulo)}</h2>
     ${prueba ? `<ol>${pasaron.map(filaBus).join('') || '<li class="nota">Este recorrido no tiene buses.</li>'}</ol>` : `
     ${vienen.length ? `<ol>${vienen.slice(0, 8).map(filaBus).join('')}</ol>${vienen.length > 8 ? `<p class="nota">Y ${vienen.length - 8} más en el mapa.</p>` : ''}` : `<p class="nota">${hay ? destino ? 'Ningún bus con señal va llegando en ese sentido.' : 'Ningún bus con señal viene hacia acá en este momento.' : `No hay un recorrido directo cargado. Prueba con un transbordo en ${esc(loc[red.origen].nombre)}.`}</p>`}
-    ${vuelven.length ? `<h3>Vienen de vuelta a ${esc(nombreO)}</h3><p class="nota">Podrían salir de nuevo hacia ${esc(loc[destino].nombre)}.</p><ol>${vuelven.slice(0, 4).map(filaBus).join('')}</ol>` : ''}
+    ${vuelven.length ? `<h3>Vienen de vuelta a ${esc(nombreO)}</h3><ol>${vuelven.slice(0, 4).map(filaBus).join('')}</ol>` : ''}
     ${pasaron.length && destino ? `<h3>Ya pasaron</h3><ol>${pasaron.slice(0, 5).map(filaBus).join('')}</ol>` : ''}`}
     ${salidasHtml(ahora)}`;
 }
@@ -260,21 +279,21 @@ function pintarBus({ b, r, u }, ahora) {
   if (u.km != null && !u.fuera && u.nivel !== 'sin-senal') items.push({ o: u.km * s + 0.01, html: `<li class="aqui"><span class="bus ${u.nivel}" style="--bus:${esc(color(b, r))}">${BUS}</span><span>${esc(donde(r, u))}</span></li>` });
   items.sort((x, y) => x.o - y.o);
   const mio = compartiendo?.bus === b.id;
-  return `<button type="button" class="volver" id="volver" data-volver>← Volver</button>
+  return `<button type="button" class="volver" id="volver" data-volver>${ATRAS}Buses</button>
     <h2 class="con-figura">${figura(b)}${u.sentido ? `A ${esc(punta(r, u))}` : esc(r.nombre)}</h2>
-    <p class="nota">${esc([`Línea ${r.numero}`, `bus ${b.numero}`, b.empresa === 'Bus de prueba' ? '' : b.empresa, b.patente].filter(Boolean).join(', '))}</p>
+    <p class="nota">${esc([`Línea ${r.numero}`, `bus ${b.numero}`, b.empresa, b.patente].filter(Boolean).join(', '))}</p>
     <p class="grande">${falta != null ? `${falta < 1 ? 'Llegando' : enMin(falta)} ${falta < 1 ? 'a' : 'para'} ${esc(mia.nombre)}` : esc(donde(r, u))}</p>
-    <p>${senalHtml(b, u)}</p>
+    ${b.prueba ? '' : `<p>${senalHtml(b, u)}</p>`}
     ${b.ocupacion ? `<p class="nota">${b.ocupacion.valor === 'lleno' ? 'Avisaron que viene lleno' : 'Avisaron que quedan asientos'}, ${hace((ahora - b.ocupacion.t) / 1000)}.</p>` : ''}
-    <ol class="huincha">${items.map((x) => x.html).join('')}</ol>
-    <h3>Ayuda a los que esperan</h3>
-    <div class="botones">${b.prueba || fuente.demo || mio ? '' : '<button type="button" class="fuerte todo" id="abordo" data-abordo>Voy en este bus: compartir ubicación</button>'}
+    <ol class="huincha" style="--ruta:${esc(color(b, r))}">${items.map((x) => x.html).join('')}</ol>
+    <h3>Avisa a los que esperan</h3>
+    <div class="botones">${b.prueba || fuente.demo || mio ? '' : '<button type="button" class="fuerte todo" id="abordo" data-abordo>Voy en este bus</button>'}
       <button type="button" class="plano" id="lleno" data-ocupacion="lleno">Viene lleno</button><button type="button" class="plano" id="asientos" data-ocupacion="asientos">Quedan asientos</button></div>
     ${b.prueba ? '' : '<p class="nota">Los minutos son una estimación. Si compartes tu ubicación, se usa solo para mostrar dónde va el bus.</p>'}`;
 }
 
 function pintarAviso(a, ahora) {
-  return `<button type="button" class="volver" id="volver" data-volver>← Volver</button>
+  return `<button type="button" class="volver" id="volver" data-volver>${ATRAS}Buses</button>
     <h2>${TIPOS_AVISO[a.tipo]} ${esc(cercaDe(a))}</h2>
     <p>${a.confirman === 1 ? 'Lo avisó 1 persona' : `Lo confirman ${a.confirman} personas`}, ${hace((ahora - a.t) / 1000)}.</p>
     <h3>¿Sigue ahí?</h3><div class="botones"><button type="button" class="fuerte" id="sigue" data-voto="1">Sigue ahí</button><button type="button" class="plano" id="ya-no" data-voto="0">Ya no está</button></div>
@@ -317,6 +336,7 @@ function marcarRutas() {
   for (const { id, m } of localidades) m.getElement()?.classList.toggle('fuera-de-linea', !!suyas && !suyas.has(id));
 }
 function botonSeguir() {
+  $('viaje').hidden = seccion !== 'ver' || vista.tipo !== 'lista';
   const con = vista.tipo === 'bus' && seccion === 'ver';
   $('seguir').hidden = !con || siguiendo;
   $('avisar').hidden = seccion !== 'ver';
@@ -324,17 +344,18 @@ function botonSeguir() {
 function cinta() {
   const n = estado.buses.filter((b) => b.prueba).length;
   $('cinta').hidden = !n;
-  $('cinta').textContent = `${n} ${n === 1 ? 'bus' : 'buses'} de prueba${estado.sim.factor > 1 ? `, ×${estado.sim.factor} más rápido` : ''}`;
+  $('cinta').textContent = `${n} ${n === 1 ? 'bus' : 'buses'} de prueba${estado.sim.factor > 1 ? ` a velocidad ×${estado.sim.factor}` : ''}`;
 }
 
 function abrir(v) {
   vista = v; siguiendo = true;
+  if (panel.dataset.hoja !== 'media') ponerHoja('media');
   if (v.tipo === 'bus') {
     const x = ubicados.find((y) => y.b.id === v.id);
-    if (x?.u.lat != null && x.u.nivel !== 'sin-senal') mapa.setView([x.u.lat, x.u.lon], Math.max(12, mapa.getZoom()), { animate: false });
+    if (x?.u.lat != null && x.u.nivel !== 'sin-senal') centrar(x.u.lat, x.u.lon, Math.max(12, mapa.getZoom()));
   }
   mover(); marcarRutas(); botonSeguir(); pintar();
-  document.querySelector('.panel').scrollTop = 0;
+  $('cuerpo').scrollTop = 0;
   $('volver')?.focus({ preventScroll: true });
 }
 function verBus(id) { if (seccion !== 'ver') irA('ver'); abrir({ tipo: 'bus', id }); }
@@ -342,17 +363,15 @@ function verBus(id) { if (seccion !== 'ver') irA('ver'); abrir({ tipo: 'bus', id
 function irA(s) {
   if (seccion === 'admin' && s !== 'admin') admin.salir();
   seccion = s; vista = { tipo: 'lista' }; soloLinea = null;
-  $('viaje').hidden = s !== 'ver';
   for (const b of document.querySelectorAll('[data-seccion]')) b.setAttribute('aria-pressed', String(b.dataset.seccion === s));
   mover(); marcarRutas(); botonSeguir();
   if (s === 'admin') pintarAdmin(); else pintar();
-  document.querySelector('.panel').scrollTop = 0;
+  $('cuerpo').scrollTop = 0;
 }
 
 let relojMensaje;
 function decir(txt) {
   $('mensaje').textContent = txt; $('mensaje').hidden = false;
-  document.querySelector('.panel').scrollTop = 0;
   clearTimeout(relojMensaje);
   relojMensaje = setTimeout(() => { $('mensaje').hidden = true; }, 7000);
 }
@@ -379,6 +398,7 @@ function mostrarIngreso() {
   for (const f of ['form-chofer', 'form-admin']) { $(f).hidden = true; $(f).reset(); }
   $('error-ingreso').hidden = true;
   $('ingreso').showModal();
+  $('ingreso').focus();
 }
 function entrar(rol) {
   guardar('mibus-rol', rol);
@@ -488,6 +508,45 @@ $('form-aviso').addEventListener('submit', (ev) => {
   $('dialogo-aviso').close();
   enviar(() => fuente.avisar({ tipo, lat: p.lat, lon: p.lon }), 'Aviso publicado. Gracias.');
 });
+
+/* Panel deslizable: se arrastra desde arriba, o se toca la barra. */
+let arrastre = null;
+for (const el of [$('asa'), $('cabeza')]) {
+  el.addEventListener('pointerdown', (ev) => {
+    if (ancha.matches || (el !== $('asa') && ev.target.closest('button'))) return;
+    arrastre = { y: ev.clientY, h: panel.offsetHeight, movido: false, t: ev.timeStamp };
+    el.setPointerCapture(ev.pointerId);
+  });
+  el.addEventListener('pointermove', (ev) => {
+    if (!arrastre) return;
+    const d = arrastre.y - ev.clientY;
+    if (Math.abs(d) > 4) arrastre.movido = true;
+    if (!arrastre.movido) return;
+    panel.classList.add('arrastrando');
+    panel.style.height = `${Math.max(100, Math.min(innerHeight - 40, arrastre.h + d))}px`;
+  });
+  const soltar = (ev) => {
+    if (!arrastre) return;
+    const { movido, y, t } = arrastre;
+    arrastre = null;
+    panel.classList.remove('arrastrando');
+    if (!movido) return;
+    const meta = panel.offsetHeight + (y - ev.clientY) / Math.max(1, ev.timeStamp - t) * 180; // un gesto rápido llega más lejos
+    ponerHoja(Object.entries(alturas()).reduce((a, b) => (Math.abs(b[1] - meta) < Math.abs(a[1] - meta) ? b : a))[0]);
+    $('asa').dataset.arrastrada = ev.timeStamp;
+  };
+  el.addEventListener('pointerup', soltar);
+  el.addEventListener('pointercancel', soltar);
+}
+$('asa').addEventListener('click', (ev) => {
+  if (ev.timeStamp - ($('asa').dataset.arrastrada ?? -1e9) < 400) return; // fue un arrastre, no un toque
+  ponerHoja(panel.dataset.hoja === 'media' ? 'alta' : 'media');
+});
+addEventListener('resize', () => ponerHoja(panel.dataset.hoja));
+const cerrarLeyenda = () => { $('leyenda').hidden = true; $('info').setAttribute('aria-expanded', 'false'); };
+for (const el of [$('mapa'), panel, $('avisar')]) el.addEventListener('pointerdown', cerrarLeyenda);
+$('info').addEventListener('click', () => { const abrir = $('leyenda').hidden; $('leyenda').hidden = !abrir; $('info').setAttribute('aria-expanded', String(abrir)); });
+ponerHoja('media');
 
 new ResizeObserver(() => mapa.invalidateSize()).observe($('mapa'));
 irA('ver');

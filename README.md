@@ -98,7 +98,7 @@ Variables: `PORT`, `CLAVE_ADMIN`, `ARCHIVO_DATOS` y `TRAS_PROXY=1` si hay un pro
 
 ## Licencias
 
-Código: [MIT](LICENSE). Mapa y coordenadas: © colaboradores de OpenStreetMap (ODbL), con apoyo de Wikipedia y GeoNames. Leaflet: BSD-2. Letra Overpass: SIL OFL 1.1.
+Código: [MIT](LICENSE). Mapa y coordenadas: © colaboradores de OpenStreetMap (ODbL), con apoyo de Wikipedia y GeoNames. Leaflet: BSD-2. Letra Inter: SIL OFL 1.1 (en iPhone y Mac se usa la del sistema).
 
 El servidor público de mapas de OpenStreetMap es para uso liviano. Con mucho público hay que contratar otro o instalar uno propio (`TESELAS` en `web/app.js`).
 

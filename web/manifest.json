@@ -5,8 +5,8 @@
   "description": "Buses rurales de San Carlos, Ñuble, en vivo en el mapa",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#00573d",
-  "theme_color": "#00573d",
+  "background_color": "#f2f2f7",
+  "theme_color": "#f2f2f7",
   "icons": [
     {
       "src": "icono-192.png",
