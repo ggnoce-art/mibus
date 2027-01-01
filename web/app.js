@@ -67,7 +67,7 @@ mapa.on('click', (ev) => { if (admin.creando) admin.agregarPunto({ lat: +ev.latl
 mapa.on('dragstart', () => { if (vista.tipo === 'bus') { siguiendo = false; botonSeguir(); } });
 
 /* El panel tapa parte del mapa: abajo en el teléfono, a la izquierda en pantallas anchas. */
-const ancha = matchMedia('(min-width: 800px)');
+const ancha = matchMedia('(min-width: 900px)');
 const panel = $('panel');
 const alturas = () => ({ baja: 148, media: Math.round(innerHeight * 0.54), alta: innerHeight - 64 });
 const tapado = () => (ancha.matches ? { x: panel.getBoundingClientRect().right, y: 0 } : { x: 0, y: Math.min(alturas()[panel.dataset.hoja], alturas().media) });
