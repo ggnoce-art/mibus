@@ -7,6 +7,10 @@ const PUNTA_SEG = 240;       // y en cada punta del recorrido
 export const VIVO_SEG = 120; // una señal más nueva que esto cuenta como "en vivo"
 export const PERDIDA_SEG = 1200; // más vieja que esto, el bus sale del mapa
 
+const COLORES = ['#1450c8', '#c62828', '#6a1b9a', '#00796b', '#ad1457', '#d84a00', '#2e7d32', '#0277bd', '#5d4037', '#455a64'];
+/** Color de un recorrido. Los creados en la app reciben uno fijo según su id. */
+export const colorDe = (r) => r.color ?? COLORES[[...r.id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % COLORES.length];
+
 /**
  * Prepara un recorrido. Dos formas:
  *  - de red.json: paradas = ids de localidades

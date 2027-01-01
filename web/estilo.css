@@ -15,10 +15,16 @@
   --sobre-accion: light-dark(#ffffff, #08231a);
   --mar: light-dark(#f1f0ea, #1b2220);
   --tierra: light-dark(#f1f0ea, #1b2220);
-  --ruta: light-dark(#7ba595, #3c6b5b);
-  --bus: light-dark(#1450a8, #8db8ff);
+  --ruta: var(--linea);
+  --bus: #1450c8;
+  --linea: light-dark(#26302c, #f0f4f2);
+  --borde-linea: light-dark(#ffffff, #111715);
+  --muestra-camino: light-dark(#ffffff, #3a403d);
   --rojo: light-dark(#b3261e, #ff9a92);
 }
+:root { --filtro-calles: grayscale(1) contrast(.85) brightness(1.08) }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --filtro-calles: grayscale(1) invert(1) contrast(.85) brightness(.95) } }
+:root[data-theme=dark] { --filtro-calles: grayscale(1) invert(1) contrast(.85) brightness(.95) }
 :root[data-theme=light] { color-scheme: light }
 :root[data-theme=dark] { color-scheme: dark }
 * { box-sizing: border-box; min-width: 0 }
@@ -52,10 +58,14 @@ h1 { font-size: 24px; line-height: 1.2 }
 /* Mapa */
 .mapa { position: relative; isolation: isolate }
 #mapa { position: absolute; inset: 0; background: var(--mar); font: inherit }
-.leaflet-container .m-ruta { stroke: var(--ruta); opacity: .75 }
-.leaflet-container .m-ruta.de-prueba { stroke-dasharray: 3 9 }
-.leaflet-container .m-ruta.activa { opacity: 1; stroke-width: 7px }
-.leaflet-container .m-ruta.apagada { opacity: .25 }
+/* Tres cosas, tres aspectos: caminos en gris, recorrido en línea gruesa con borde, bus con figura de bus */
+.leaflet-tile-pane { filter: var(--filtro-calles) }
+.leaflet-container .m-borde { stroke: var(--borde-linea) }
+.leaflet-container .m-ruta { stroke: var(--linea) }
+.leaflet-container .m-ruta.de-prueba { stroke-dasharray: 2 9 }
+.leaflet-container .m-ruta.activa { stroke-width: 7px }
+.leaflet-container .m-ruta.apagada { opacity: .22 }
+.leaflet-container .m-borde.apagada { opacity: 0 }
 .leaflet-container .m-borrador { stroke: var(--amarillo) }
 .creando, .creando .leaflet-marker-icon { cursor: crosshair }
 .creando .bus { opacity: .25 }
@@ -64,28 +74,48 @@ h1 { font-size: 24px; line-height: 1.2 }
 .leaflet-bar a, .leaflet-bar a:hover { background: var(--fondo); color: var(--tinta); border-color: var(--raya) }
 .ciudad { white-space: nowrap; font-size: 14px; font-weight: 700; color: var(--tinta); display: flex; align-items: center; gap: 12px; text-shadow: 0 0 3px var(--tierra), 0 0 3px var(--tierra), 0 0 3px var(--tierra) }
 .ciudad::before { content: ''; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--fondo); border: 2px solid var(--ruta) }
-.bus { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 4px; height: 26px; padding: 0 8px; border-radius: 13px; border: 2px dashed var(--bus); background: var(--fondo); color: var(--bus); font-size: 14px; white-space: nowrap }
-.bus svg { width: 12px; fill: currentColor; flex: none }
-.bus.vuelve svg { transform: rotate(180deg) }
-.bus.reciente { border-style: solid }
-.bus.vivo { border: 2px solid var(--fondo); background: var(--bus); color: var(--fondo); box-shadow: 0 0 0 2px var(--bus) }
-.lejos .bus:not(.elegido) b, .huincha .bus b { display: none }
-.lejos .bus:not(.elegido) { height: 20px; width: 20px; padding: 0; justify-content: center }
-.lejos .bus:not(.elegido) svg { width: 10px }
-.bus.otro:not(.elegido) { height: 9px; width: 9px; padding: 0; border: 0; background: var(--bus); box-shadow: none; opacity: .55 }
+.bus { position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: var(--bus); color: #fff; border: 2px solid #fff; box-shadow: 0 1px 4px #0009 }
+.bus svg { width: 18px; fill: currentColor }
+.bus b { position: absolute; left: calc(100% + 1px); background: #fff; color: #17211d; font-size: 13px; line-height: 1; padding: 4px 6px 3px; border-radius: 5px; box-shadow: 0 1px 3px #0007 }
+.bus .punta { position: absolute; inset: 0; transform: rotate(var(--rumbo, 0deg)) }
+.bus .punta::before { content: ''; position: absolute; left: 50%; top: -15px; margin-left: -7px; border: 7px solid transparent; border-top: 0; border-bottom: 10px solid var(--bus); filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) }
+.bus.vivo::after { content: ''; position: absolute; right: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50%; background: #16c464; border: 2px solid #fff } /* punto verde: señal en vivo */
+.bus.reciente { opacity: .6 }
+.lejos .bus:not(.elegido) b { display: none }
+.medio .bus:not(.elegido, .otro) { width: 20px; height: 20px; border-radius: 6px; border-width: 1.5px }
+.medio .bus:not(.elegido, .otro) svg { width: 13px }
+.medio .bus:not(.elegido) .punta { display: none }
+.bus.otro:not(.elegido) { height: 10px; width: 10px; border-radius: 3px; border-width: 1px; box-shadow: none; opacity: .7 }
 .bus.otro:not(.elegido) * { display: none }
-.bus.elegido { border: 2px solid #17211d; background: var(--amarillo); color: #17211d; height: 32px; border-radius: 16px; font-size: 17px; box-shadow: 0 2px 8px #0006 }
+.bus.elegido { width: 42px; height: 42px; border-radius: 12px; border-width: 3px; box-shadow: 0 0 0 5px var(--amarillo), 0 2px 10px 5px #0006 }
+.bus.elegido svg { width: 26px }
+.bus.elegido .punta::before { top: -20px }
+.bus.elegido b { background: #17211d; color: #fff; font-size: 16px; left: calc(100% + 8px) }
+.bus.suelto { position: static; display: inline-grid; transform: none; width: 28px; height: 28px; border: 0; border-radius: 8px; box-shadow: none; flex: none }
+.quien .bus.suelto { vertical-align: middle; margin-right: 8px }
+.con-figura { display: flex; align-items: center; gap: 10px }
+.con-figura .bus.suelto { width: 38px; height: 38px }
+.con-figura .bus svg { width: 24px }
 .pto { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--fondo); color: var(--tinta); border: 3px solid var(--amarillo); font-size: 13px; font-weight: 700 }
 .pto.con-parada { background: var(--amarillo); color: #17211d; border-color: #17211d }
 .rombo { display: grid; place-items: center; width: 26px; height: 26px; margin: 4px; transform: rotate(45deg); border-radius: 4px; background: var(--amarillo); border: 2px solid #17211d; color: #17211d }
 .rombo svg { transform: rotate(-45deg); width: 18px; fill: none; stroke: #17211d; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round }
-.cinta { position: absolute; z-index: 1000; top: 10px; left: 10px; background: var(--fondo); border-radius: 8px; padding: 6px 12px; font-size: 14px; box-shadow: 0 1px 4px #0004 }
+.sobre-mapa { position: absolute; z-index: 1000; top: 10px; left: 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; pointer-events: none }
+.leyenda { display: flex; gap: 14px; background: var(--fondo); border-radius: 8px; padding: 6px 12px; font-size: 14px; box-shadow: 0 1px 4px #0004 }
+.leyenda li { display: flex; align-items: center; gap: 6px }
+.leyenda .bus { position: static; transform: none; width: 20px; height: 20px; border-radius: 6px; border-width: 1.5px }
+.leyenda .bus svg { width: 13px }
+.leyenda i { width: 22px; border-radius: 3px }
+.l-linea i { height: 6px; background: var(--linea) }
+.l-camino i { height: 5px; background: var(--muestra-camino); border: 1px solid #8a8f8c }
+.mapa:not(:has(.con-calles)) .l-camino { display: none }
+.cinta { background: var(--fondo); border-radius: 8px; padding: 6px 12px; font-size: 14px; box-shadow: 0 1px 4px #0004 }
 .flotante { position: absolute; z-index: 1000; right: 10px; bottom: 28px; font-weight: 700; padding: 0 16px; background: var(--fondo); box-shadow: 0 1px 5px #0005 }
 #seguir { bottom: 80px }
 .avisar { background: var(--amarillo); color: #17211d }
 .muy-lejos .ciudad:not(.principal), .medio .ciudad.menor { font-size: 0 }
 .ciudad.principal { font-size: 17px }
-.con-calles .ciudad { text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; color: #17211d }
+.con-calles .ciudad { text-shadow: 0 0 3px var(--fondo), 0 0 3px var(--fondo), 0 0 4px var(--fondo) }
 
 /* Panel */
 .panel { overflow-y: auto; overscroll-behavior: contain; padding: 14px 16px 28px }
@@ -101,6 +131,7 @@ h3 { font-size: 17px; margin: 22px 0 4px }
 .fila .donde { display: block }
 .nivel { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; margin-top: 2px }
 .nivel::before { content: ''; width: 10px; height: 10px; border-radius: 50%; border: 2px dashed var(--suave) }
+.nivel.prueba::before { display: none }
 .nivel.reciente::before { border: 2px solid var(--accion) }
 .nivel.vivo { font-weight: 700; color: var(--accion) }
 .nivel.vivo::before { border: 0; background: var(--accion) }
@@ -121,8 +152,7 @@ h3 { font-size: 17px; margin: 22px 0 4px }
 .huincha .pasada { color: var(--suave) }
 .huincha .mia { font-weight: 700 }
 .huincha .aqui { font-weight: 700; background: var(--campo); border-radius: 0 8px 8px 0; padding-block: 12px }
-.huincha .aqui .bus { left: -3px; top: 50%; width: 28px; height: 28px; padding: 0; justify-content: center; border-radius: 50% }
-.huincha .aqui svg { transform: rotate(180deg) }
+.huincha .aqui .bus { left: -3px; top: 50% }
 .huincha .alerta .rombo { position: absolute; left: -20px; top: 1px; transform: rotate(45deg) scale(.75) }
 .huincha .alerta button { min-height: 32px; background: none; padding: 0; text-align: left; text-decoration: underline }
 
@@ -164,6 +194,27 @@ small { display: block; font-size: 14px; color: var(--suave) }
 code { font-size: 16px; font-weight: 700; color: var(--tinta) }
 a { color: var(--accion) }
 .solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+
+input[type=color] { padding: 4px; width: 84px }
+.ficha input[type=color] { display: block }
+
+/* Ingreso */
+#ingreso { background: var(--verde); color: #fff; width: 100vw; height: 100dvh; max-width: none; max-height: none; border-radius: 0; padding: 12px; overflow-y: auto }
+#ingreso[open] { display: grid }
+#ingreso .marco { border-width: 3px; border-radius: 16px; padding: 24px 20px; display: grid; justify-items: center; align-content: center; text-align: center }
+.portada { width: min(320px, 80%) }
+#ingreso h2 { font-size: 52px; line-height: 1.05; margin-top: 14px }
+.roles { display: grid; gap: 10px; width: min(360px, 100%); margin-top: 24px }
+.roles button { background: none; color: #fff; border: 2px solid #fff; font-weight: 700; font-size: 18px; padding: 10px 16px }
+.roles button small { color: inherit; font-weight: 400 }
+.roles .principal, .roles form button { background: #fff; color: var(--verde) }
+.roles form { display: grid; gap: 8px; text-align: left; margin-bottom: 8px }
+.roles form label { margin: 0 }
+.roles input { background: #fff; color: #17211d }
+.roles input::placeholder { color: #55635d }
+.aviso-ingreso { background: var(--amarillo); color: #17211d; border-radius: 8px; padding: 10px 14px; margin-top: 14px; max-width: 360px }
+body:not([data-rol=admin]) [data-seccion] { display: none }
+@media (max-width: 420px) { [data-rol=admin] .marca span { display: none } nav button { padding: 0 8px } }
 
 /* Chofer */
 .chofer { display: block; height: auto }

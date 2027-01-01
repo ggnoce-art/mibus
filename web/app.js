@@ -2,8 +2,8 @@
 import { crearAdmin } from './admin.js';
 import { crearFuente } from './fuente.js';
 import { TIPOS_AVISO } from './motor/central.js';
-import { proyectar } from './motor/geo.js';
-import { armarRecorrido, horaChile, minutosHasta, proximasSalidas, ubicar } from './motor/red.js';
+import { proyectar, puntoEnKm } from './motor/geo.js';
+import { armarRecorrido, colorDe, horaChile, minutosHasta, proximasSalidas, ubicar } from './motor/red.js';
 
 const TESELAS = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'; // si no cargan, queda el mapa esquemático
 const MIN = 60_000;
@@ -11,12 +11,18 @@ const $ = (id) => document.getElementById(id);
 const esc = (x) => String(x).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const guardar = (k, x) => { try { localStorage.setItem(k, x); } catch { /* sin almacenamiento */ } };
 const guardado = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+const LEYENDA = [['l-bus', 'Bus'], ['l-linea', 'Recorrido'], ['l-camino', 'Camino']];
 const MENORES = ['agua-buena', 'las-arboledas', 'paso-ancho', 'quilelto', 'san-pedro-de-lilahue', 'chicalindo', 'niquen']; // sus nombres aparecen al acercarse
 const quieto = matchMedia('(prefers-reduced-motion: reduce)');
 
-const FLECHA = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1 13 12 7 9 1 12z"/></svg>';
+// Un bus visto de frente: techo, parabrisas, focos y ruedas.
+const BUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M6 2h12a3 3 0 0 1 3 3v13a2 2 0 0 1-1 1.7V21a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1v-1H8v1a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1.3A2 2 0 0 1 3 18V5a3 3 0 0 1 3-3Zm0 4v6h12V6H6Zm.8 8.6a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Zm10.4 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z"/></svg>';
 const SIGNOS = { taco: 'M4 7h16M4 12h16M4 17h16', accidente: 'M12 4v10M12 19v.5', corte: 'M5 5l14 14M19 5 5 19' };
 const rombo = (tipo) => `<span class="rombo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${SIGNOS[tipo]}"/></svg></span>`;
+
+const color = (b, r) => b.color ?? (r ? colorDe(r) : '#1450c8');
+/** Figura del bus con su color, para listas y títulos. */
+const figura = (b) => `<span class="bus suelto" style="--bus:${esc(color(b, recorridos.get(b.recorrido)))}">${BUS}</span>`;
 
 const red = await (await fetch('datos/red.json')).json();
 const fuente = await crearFuente(red);
@@ -71,17 +77,20 @@ const dibujo = {
     L.polyline(n.trazo ?? pts, { className: 'm-borrador', weight: 6, interactive: false }).addTo(borrador);
     n.puntos.forEach((p, i) => L.marker(pts[i], { interactive: false, keyboard: false, icon: L.divIcon({ className: '', html: `<span class="pto ${p.nombre || i === 0 || i === pts.length - 1 ? 'con-parada' : ''}">${i + 1}</span>`, iconSize: [24, 24] }) }).addTo(borrador));
   },
-  encuadrar(id) { const r = recorridos.get(id); if (r) { resaltar(new Set([id])); encuadrar(r.linea.puntos); this.irAlMapa(); } },
+  encuadrar(id) { const r = recorridos.get(id); if (r) { resaltar(new Set([id]), colorDe(r)); encuadrar(r.linea.puntos); this.irAlMapa(); } },
   irAlMapa() { if (innerWidth < 800) document.querySelector('.mapa').scrollIntoView({ block: 'nearest' }); },
 };
 
-function resaltar(ids) { // null = todos por igual
+function resaltar(ids, tono = '') { // null = todos por igual
   for (const [id, l] of lineas) {
     const el = l.getElement();
     el?.classList.toggle('activa', !!ids?.has(id));
+    if (el) el.style.stroke = ids?.size === 1 && ids.has(id) ? tono : ''; // al mirar un recorrido, su línea toma su color
     el?.classList.toggle('apagada', !!ids && !ids.has(id));
-    if (ids?.has(id)) l.bringToFront();
+    l.borde.getElement()?.classList.toggle('apagada', !!ids && !ids.has(id));
+    if (ids?.has(id)) l.borde.bringToFront();
   }
+  for (const [id, l] of lineas) if (ids?.has(id)) l.bringToFront();
 }
 
 function armar() {
@@ -89,8 +98,14 @@ function armar() {
   if (firma === armadosDe) return;
   armadosDe = firma;
   recorridos = new Map([...base, ...estado.recorridos.map((r) => armarRecorrido(r, loc))].map((r) => [r.id, r]));
-  for (const [id, l] of lineas) if (!recorridos.has(id)) { l.remove(); lineas.delete(id); }
-  for (const r of recorridos.values()) if (!lineas.has(r.id)) lineas.set(r.id, L.polyline(r.linea.puntos, { className: `m-ruta ${r.prueba ? 'de-prueba' : ''}`, weight: 4, interactive: false }).addTo(mapa));
+  for (const [id, l] of lineas) if (!recorridos.has(id)) { l.borde.remove(); l.remove(); lineas.delete(id); }
+  for (const r of recorridos.values()) {
+    if (lineas.has(r.id)) continue;
+    const borde = L.polyline(r.linea.puntos, { className: 'm-borde', weight: 9, interactive: false }).addTo(mapa).bringToBack(); // separa la línea del camino
+    const l = L.polyline(r.linea.puntos, { className: `m-ruta ${r.prueba ? 'de-prueba' : ''}`, weight: 5, interactive: false }).addTo(mapa);
+    l.borde = borde;
+    lineas.set(r.id, l);
+  }
   const extra = [...recorridos.values()].filter((r) => r.prueba);
   $('destino').innerHTML = `<option value="">Cualquier destino</option>${opcionesLoc()}${extra.length ? `<optgroup label="Recorridos de prueba">${extra.map((r) => `<option value="r:${esc(r.id)}">${esc(r.nombre)}</option>`).join('')}</optgroup>` : ''}`;
   if (destino.startsWith('r:') && !recorridos.has(destino.slice(2))) destino = '';
@@ -124,7 +139,7 @@ function mover() { // corre varias veces por segundo
     const elegido = vista.tipo === 'bus' && vista.id === b.id;
     const t = seccion === 'ver' ? tramoDe(r) : { sentido: 0 };
     const sirve = t && (!t.sentido || !u.sentido || u.sentido === t.sentido);
-    const html = `<span class="bus ${u.nivel} ${u.sentido === -1 ? 'vuelve' : ''} ${elegido ? 'elegido' : ''} ${sirve ? '' : 'otro'}">${u.sentido ? FLECHA : ''}<b>${esc(b.numero)}</b></span>`;
+    const html = `<span style="--bus:${esc(color(b, r))}" class="bus ${u.nivel} ${elegido ? 'elegido' : ''} ${sirve ? '' : 'otro'}">${u.sentido && !u.fuera ? '<i class="punta"></i>' : ''}${BUS}<b>${esc(b.numero)}</b></span>`;
     let x = marcas.get(b.id);
     if (!x) {
       const m = L.marker([u.lat, u.lon], { title: `Bus ${b.numero}, ${r.nombre}`, alt: `Bus ${b.numero}, ${r.nombre}`, icon: icono(html), keyboard: false }).addTo(mapa)
@@ -136,9 +151,15 @@ function mover() { // corre varias veces por segundo
     const f = b.prueba || quieto.matches ? 1 : 0.08;
     x.lat += (u.lat - x.lat) * f; x.lon += (u.lon - x.lon) * f;
     x.m.setLatLng([x.lat, x.lon]);
+    if (u.sentido) x.m.getElement()?.style.setProperty('--rumbo', `${rumbo(r, u)}deg`);
     if (elegido && siguiendo && !mapa._animatingZoom) mapa.setView([x.lat, x.lon], mapa.getZoom(), { animate: false });
   }
   for (const [id, x] of marcas) if (!vistos.has(id)) { x.m.remove(); marcas.delete(id); }
+}
+/** Hacia dónde apunta el bus en el mapa, en grados desde el norte. */
+function rumbo(r, u) {
+  const a = puntoEnKm(r.linea, u.km - 0.1 * u.sentido), b = puntoEnKm(r.linea, u.km + 0.1 * u.sentido);
+  return Math.round(Math.atan2((b[1] - a[1]) * Math.cos(a[0] * Math.PI / 180), b[0] - a[0]) * 180 / Math.PI);
 }
 const icono = (html) => L.divIcon({ className: '', html, iconSize: [0, 0] });
 
@@ -186,7 +207,7 @@ function filaBus({ b, r, u, falta }) {
   const oc = b.ocupacion?.valor;
   return `<li><button type="button" class="fila" id="v-${esc(b.id)}" data-bus="${esc(b.id)}">
     <span class="hora"><b>${falta == null ? '' : enMin(falta)}</b></span>
-    <span><span class="quien">Bus ${esc(b.numero)} a ${esc(punta(r, u))}</span>
+    <span class="detalle"><span class="quien">${figura(b)}Bus ${esc(b.numero)} a ${esc(punta(r, u))}</span>
     <span class="donde">${esc(donde(r, u))}${oc ? `. ${oc === 'lleno' ? 'Viene lleno' : 'Quedan asientos'}` : ''}</span>${senalHtml(b, u)}</span></button></li>`;
 }
 
@@ -241,11 +262,11 @@ function pintarBus({ b, r, u }, ahora) {
     const p = proyectar(r.linea, a.lat, a.lon);
     if (p.lejos < 1.5) items.push({ o: p.km * s + 0.02, html: `<li class="alerta">${rombo(a.tipo)}<button type="button" id="ha-${esc(a.id)}" data-aviso="${esc(a.id)}">${TIPOS_AVISO[a.tipo]}, ${hace((ahora - a.t) / 1000)}</button></li>` });
   }
-  if (u.km != null && !u.fuera && u.nivel !== 'sin-senal') items.push({ o: u.km * s + 0.01, html: `<li class="aqui"><span class="bus ${u.nivel}">${FLECHA}</span><span>${esc(donde(r, u))}</span></li>` });
+  if (u.km != null && !u.fuera && u.nivel !== 'sin-senal') items.push({ o: u.km * s + 0.01, html: `<li class="aqui"><span class="bus ${u.nivel}" style="--bus:${esc(color(b, r))}">${BUS}</span><span>${esc(donde(r, u))}</span></li>` });
   items.sort((x, y) => x.o - y.o);
   const mio = compartiendo?.bus === b.id;
   return `<button type="button" class="volver" id="volver" data-volver>← Volver</button>
-    <h2>Bus ${esc(b.numero)}${u.sentido ? ` a ${esc(punta(r, u))}` : ''}</h2>
+    <h2 class="con-figura">${figura(b)}Bus ${esc(b.numero)}${u.sentido ? ` a ${esc(punta(r, u))}` : ''}</h2>
     <p class="nota">${esc([b.empresa === 'Bus de prueba' ? '' : b.empresa, b.patente, `recorrido ${r.nombre}`].filter(Boolean).join(', '))}</p>
     <p class="grande">${falta != null ? `${falta < 1 ? 'Llegando' : enMin(falta)} ${falta < 1 ? 'a' : 'para'} ${esc(mia.nombre)}` : esc(donde(r, u))}</p>
     <p>${senalHtml(b, u)}</p>
@@ -285,7 +306,8 @@ function pintar() {
 function pintarAdmin() { if (seccion === 'admin') poner(admin.html()); }
 
 function marcarRutas() {
-  if (vista.tipo === 'bus') resaltar(new Set([estado.buses.find((b) => b.id === vista.id)?.recorrido]));
+  const b = vista.tipo === 'bus' && estado.buses.find((x) => x.id === vista.id);
+  if (b) resaltar(new Set([b.recorrido]), color(b, recorridos.get(b.recorrido)));
   else resaltar(seccion === 'ver' && destino ? new Set([...recorridos.values()].filter(tramoDe).map((r) => r.id)) : null);
 }
 function botonSeguir() {
@@ -343,7 +365,40 @@ async function enviar(accion, gracias) {
   catch (err) { pintarAdmin(); decir(err.message); return false; }
 }
 
-const admin = crearAdmin({ red, fuente, esc, recorridos: () => [...recorridos.values()], estado: () => estado, enviar, refrescar: pintarAdmin, decir, verBus, dibujo });
+const admin = crearAdmin({ red, fuente, esc, recorridos: () => [...recorridos.values()], estado: () => estado, enviar, refrescar: pintarAdmin, decir, verBus, dibujo, figura });
+
+/* ---------- Ingreso ---------- */
+
+function mostrarIngreso() {
+  for (const f of ['form-chofer', 'form-admin']) { $(f).hidden = true; $(f).reset(); }
+  $('error-ingreso').hidden = true;
+  $('ingreso').showModal();
+}
+function entrar(rol) {
+  guardar('mibus-rol', rol);
+  document.body.dataset.rol = rol;
+  if ($('ingreso').open) $('ingreso').close();
+  irA(rol === 'admin' ? 'admin' : 'ver');
+}
+function salir() {
+  if (compartiendo) detener();
+  fuente.salir?.();
+  guardar('mibus-rol', '');
+  irA('ver');
+  mostrarIngreso();
+}
+const errorIngreso = (txt) => { $('error-ingreso').textContent = txt; $('error-ingreso').hidden = false; };
+function elegirRol(rol) {
+  $('error-ingreso').hidden = true;
+  if (rol === 'pasajero') { entrar('pasajero'); return; }
+  if (fuente.demo) {
+    if (rol === 'admin') { entrar('admin'); decir('En la demo no se pide clave. Lo que hagas queda solo en este navegador.'); } else errorIngreso('El ingreso de choferes funciona cuando MiBus está en un servidor. En esta demo los buses son de prueba.');
+    return;
+  }
+  $('form-chofer').hidden = rol !== 'chofer';
+  $('form-admin').hidden = rol !== 'admin';
+  $(rol === 'chofer' ? 'codigo-chofer' : 'clave-ingreso').focus();
+}
 
 /* ---------- Voy a bordo ---------- */
 
@@ -390,10 +445,20 @@ $('contenido').addEventListener('click', (ev) => {
 $('contenido').addEventListener('submit', (ev) => { ev.preventDefault(); admin.guardar(ev.target); });
 $('contenido').addEventListener('input', (ev) => { if (seccion === 'admin' && admin.escribir(ev.target)) pintarAdmin(); });
 document.querySelector('nav').addEventListener('click', (ev) => { const s = ev.target.dataset.seccion; if (s) irA(s); });
+$('salir').addEventListener('click', salir);
+$('ingreso').addEventListener('click', (ev) => { const b = ev.target.closest('[data-rol]'); if (b) elegirRol(b.dataset.rol); });
+$('ingreso').addEventListener('cancel', (ev) => { ev.preventDefault(); entrar('pasajero'); });
+$('form-chofer').addEventListener('submit', (ev) => { ev.preventDefault(); location.href = `chofer.html#${encodeURIComponent($('codigo-chofer').value.trim())}`; });
+$('form-admin').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  try { await fuente.entrar($('clave-ingreso').value); $('clave-ingreso').value = ''; await actualizar(); entrar('admin'); }
+  catch (err) { errorIngreso(err.message); }
+});
 $('detener').addEventListener('click', () => detener('Dejaste de compartir tu ubicación.'));
 $('seguir').addEventListener('click', () => { siguiendo = true; botonSeguir(); mover(); });
 
 function opcionesLoc() { return Object.entries(loc).sort((a, b) => a[1].nombre.localeCompare(b[1].nombre, 'es')).map(([id, p]) => `<option value="${esc(id)}">${esc(p.nombre)}</option>`).join(''); }
+$('leyenda').innerHTML = LEYENDA.map(([c, t]) => `<li class="${c}">${c === 'l-bus' ? `<span class="bus">${BUS}</span>` : '<i></i>'}${t}</li>`).join('');
 $('origen').innerHTML = $('lugar').innerHTML = opcionesLoc();
 function cambiarViaje() {
   if (origen === destino) destino = '';
@@ -422,6 +487,8 @@ new ResizeObserver(() => mapa.invalidateSize()).observe($('mapa'));
 irA('ver');
 await actualizar();
 cambiarViaje();
+const rol = guardado('mibus-rol');
+if (rol === 'pasajero' || (rol === 'admin' && fuente.esAdmin)) entrar(rol); else mostrarIngreso();
 requestAnimationFrame(cuadro);
 setInterval(actualizar, fuente.demo ? 30_000 : 5_000);
 setInterval(pintar, 2_000);

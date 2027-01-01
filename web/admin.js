@@ -1,9 +1,9 @@
 // Sección Administrar: ingreso de buses, recorridos de prueba y flota simulada.
 import { FACTORES } from './motor/central.js';
-import { salidasDelDia } from './motor/red.js';
+import { colorDe, salidasDelDia } from './motor/red.js';
 
-export function crearAdmin({ red, fuente, esc, recorridos, estado, enviar, refrescar, decir, verBus, dibujo }) {
-  let pestana = 'buses', editando = null, filtro = '', confirmar = null;
+export function crearAdmin({ red, fuente, esc, recorridos, estado, enviar, refrescar, decir, verBus, dibujo, figura }) {
+  let pestana = 'buses', editando = null, colorPropio = false, filtro = '', confirmar = null;
   let nuevo = null; // recorrido en creación: { nombre, puntos, trazo }
   const orden = (a, b) => a.numero.localeCompare(b.numero, 'es', { numeric: true });
   const opciones = (elegido) => recorridos().map((r) => `<option value="${esc(r.id)}" ${r.id === elegido ? 'selected' : ''}>${esc(r.nombre)}${r.prueba ? ' (de prueba)' : ''}</option>`).join('');
@@ -17,6 +17,8 @@ export function crearAdmin({ red, fuente, esc, recorridos, estado, enviar, refre
       <p class="nota">Aparece en la consola al iniciar el servidor, o es la que definiste en CLAVE_ADMIN.</p>`;
   }
 
+  const colorRec = (id) => { const r = recorridos().find((x) => x.id === id); return r ? colorDe(r) : '#1450c8'; };
+
   function formBus() {
     const b = editando === 'nuevo' ? { numero: '', patente: '', empresa: '', recorrido: '', prueba: fuente.demo } : estado().buses.find((x) => x.id === editando);
     if (!b) { editando = null; return ''; }
@@ -27,6 +29,7 @@ export function crearAdmin({ red, fuente, esc, recorridos, estado, enviar, refre
       <div><label for="patente">Patente</label><input id="patente" maxlength="9" autocapitalize="characters" value="${esc(b.patente)}" placeholder="BCDF34"></div></div>
       <label for="empresa">Empresa</label><input id="empresa" list="empresas" maxlength="60" required value="${esc(b.empresa)}"><datalist id="empresas">${empresas.map((x) => `<option value="${esc(x)}">`).join('')}</datalist>
       <label for="recorrido">Recorrido</label><select id="recorrido" required><option value="">Elige uno</option>${opciones(b.recorrido)}</select>
+      <label for="color">Color del bus</label><input id="color" type="color" value="${esc(b.color ?? colorRec(b.recorrido))}"><p class="nota">Si no lo cambias, usa el de su recorrido.</p>
       <fieldset><legend>Cómo se mueve en el mapa</legend>
         <label class="opcion"><input type="radio" name="modo" id="modo-prueba" value="prueba" ${b.prueba ? 'checked' : ''}><span>De prueba<small>Recorre la ruta solo, sin GPS</small></span></label>
         <label class="opcion"><input type="radio" name="modo" id="modo-real" value="real" ${b.prueba ? '' : 'checked'}><span>Real<small>Con el teléfono del chofer. Necesita patente</small></span></label>
@@ -47,7 +50,7 @@ export function crearAdmin({ red, fuente, esc, recorridos, estado, enviar, refre
         ${borrar('pruebas', 'Borrar los buses de prueba', `Sí, borrar ${pruebas} buses`)}` : ''}
       </div>
       <label for="filtro" class="solo-lector">Buscar bus</label><input id="filtro" type="search" placeholder="Buscar por número, patente, empresa o recorrido" value="${esc(filtro)}">
-      <ul class="lista" id="lista-buses">${ver.slice(0, 60).map((b) => `<li><div><b>${esc(b.numero)}</b> ${esc(nombre[b.recorrido] ?? '')}<small>${esc([b.empresa, b.patente].filter(Boolean).join(', '))}${b.prueba && b.empresa !== 'Bus de prueba' ? ', de prueba' : ''}</small>
+      <ul class="lista" id="lista-buses">${ver.slice(0, 60).map((b) => `<li>${figura(b)}<div><b>${esc(b.numero)}</b> ${esc(nombre[b.recorrido] ?? '')}<small>${esc([b.empresa, b.patente].filter(Boolean).join(', '))}${b.prueba && b.empresa !== 'Bus de prueba' ? ', de prueba' : ''}</small>
         ${b.prueba ? '' : `<small>Código del chofer: <code>${esc(b.codigo)}</code>${fuente.demo ? '' : `. <a href="chofer.html#${esc(b.codigo)}" target="_blank" rel="noopener">Abrir para el chofer</a>`}</small>`}</div>
         <span class="botonera"><button type="button" class="plano" id="ver-${esc(b.id)}" data-ver="${esc(b.id)}">Ver</button><button type="button" class="plano" id="editar-${esc(b.id)}" data-editar="${esc(b.id)}">Editar</button>${borrar(b.id, 'Borrar', 'Sí, borrar')}</span></li>`).join('')}</ul>
       ${ver.length > 60 ? `<p class="nota">Hay ${ver.length - 60} más. Usa el buscador.</p>` : ''}
@@ -100,8 +103,8 @@ export function crearAdmin({ red, fuente, esc, recorridos, estado, enviar, refre
     const previo = confirmar;
     if (!d.borrar) confirmar = null;
     if (d.pestana) { pestana = d.pestana; editando = null; nuevo = null; redibujar(); }
-    else if ('nuevoBus' in d) { editando = 'nuevo'; refrescar(); document.getElementById('numero')?.focus(); }
-    else if (d.editar) { editando = d.editar; refrescar(); document.getElementById('form-bus')?.scrollIntoView({ block: 'nearest' }); document.getElementById('numero')?.focus(); }
+    else if ('nuevoBus' in d) { editando = 'nuevo'; colorPropio = false; refrescar(); document.getElementById('numero')?.focus(); }
+    else if (d.editar) { editando = d.editar; colorPropio = !!estado().buses.find((b) => b.id === editando)?.color; refrescar(); document.getElementById('form-bus')?.scrollIntoView({ block: 'nearest' }); document.getElementById('numero')?.focus(); }
     else if ('cancelar' in d) { editando = null; refrescar(); }
     else if ('flota' in d) { const n = Number(document.getElementById('cantidad').value); await enviar(() => fuente.administrar('flota-prueba', { cantidad: n }), `Listo, hay ${n} buses de prueba más en el mapa.`); }
     else if (d.factor) await enviar(() => fuente.administrar('velocidad', { factor: Number(d.factor) }));
@@ -135,7 +138,7 @@ export function crearAdmin({ red, fuente, esc, recorridos, estado, enviar, refre
   async function guardar(form) {
     const v = (id) => document.getElementById(id).value;
     if (form.id === 'form-clave') { await enviar(() => fuente.entrar(v('clave'))); return; }
-    const d = { numero: v('numero'), patente: v('patente'), empresa: v('empresa'), recorrido: v('recorrido'), prueba: document.getElementById('modo-prueba').checked };
+    const d = { numero: v('numero'), patente: v('patente'), empresa: v('empresa'), recorrido: v('recorrido'), prueba: document.getElementById('modo-prueba').checked, color: colorPropio ? v('color') : null };
     if (editando !== 'nuevo') d.id = editando;
     let id;
     const ok = await enviar(async () => { id = await fuente.administrar('guardar-bus', d); }, d.prueba ? `Bus ${d.numero} guardado. Ya va en el mapa.` : `Bus ${d.numero} guardado. Entrégale al chofer su código, está en la lista.`);
@@ -143,6 +146,8 @@ export function crearAdmin({ red, fuente, esc, recorridos, estado, enviar, refre
   }
 
   function escribir(el) { // devuelve true si hay que repintar
+    if (el.id === 'color') colorPropio = true;
+    if (el.id === 'recorrido' && !colorPropio) document.getElementById('color').value = colorRec(el.value);
     if (el.id === 'filtro') { filtro = el.value; return true; }
     if (el.id === 'nombre-rec') nuevo.nombre = el.value;
     if (el.id === 'con-buses') nuevo.buses = el.value === '' ? NaN : Number(el.value);

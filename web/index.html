@@ -17,7 +17,7 @@
   <div class="marco">
     <div class="marca">
       <h1>MiBus</h1><span>Beta</span>
-      <nav aria-label="Secciones"><button type="button" id="ir-ver" data-seccion="ver">Ver buses</button><button type="button" id="ir-admin" data-seccion="admin">Administrar</button></nav>
+      <nav aria-label="Secciones"><button type="button" id="ir-ver" data-seccion="ver">Ver buses</button><button type="button" id="ir-admin" data-seccion="admin">Administrar</button><button type="button" id="salir">Salir</button></nav>
     </div>
     <div class="viaje" id="viaje">
       <label for="origen">Estoy en</label><select id="origen"></select>
@@ -31,7 +31,8 @@
 
 <section class="mapa" aria-label="Mapa de buses">
   <div id="mapa"></div>
-  <p class="cinta" id="cinta" hidden></p>
+  <div class="sobre-mapa"><p class="cinta" id="cinta" hidden></p>
+  <ul class="leyenda" id="leyenda" aria-label="Qué es cada cosa en el mapa"></ul></div>
   <button class="flotante" id="seguir" type="button" aria-pressed="true" hidden>Seguir el bus</button>
   <button class="flotante avisar" id="avisar" type="button">Avisar algo en la ruta</button>
 </section>
@@ -41,6 +42,27 @@
   <p id="mensaje" class="mensaje" role="status" hidden></p>
   <div id="contenido"><p class="cargando">Cargando buses…</p></div>
 </main>
+
+<dialog id="ingreso" aria-labelledby="titulo-ingreso">
+  <div class="marco">
+    <svg class="portada" viewBox="0 0 320 120" aria-hidden="true">
+      <path d="M0 104h320" stroke="#fff" stroke-width="4"/><path d="M8 114h304" stroke="#ffc629" stroke-width="4" stroke-dasharray="26 18"/>
+      <rect x="62" y="22" width="196" height="72" rx="12" fill="#ffc629"/><path d="M62 66h196v16a12 12 0 0 1-12 12H74a12 12 0 0 1-12-12z" fill="#fff"/>
+      <path d="M76 34h28v24H76zM110 34h28v24h-28zM144 34h28v24h-28zM178 34h28v24h-28zM214 34h32a4 4 0 0 1 4 4v20h-36z" fill="#00573d"/>
+      <path d="M250 74h8v8h-8z" fill="#ffc629"/><circle cx="102" cy="94" r="13" fill="#17211d"/><circle cx="102" cy="94" r="5" fill="#fff"/><circle cx="216" cy="94" r="13" fill="#17211d"/><circle cx="216" cy="94" r="5" fill="#fff"/>
+    </svg>
+    <h2 id="titulo-ingreso">MiBus</h2>
+    <p>Buses rurales de San Carlos, en vivo</p>
+    <div class="roles">
+      <button type="button" data-rol="pasajero" class="principal">Soy pasajero<small>Ver por dónde viene mi bus</small></button>
+      <button type="button" data-rol="chofer">Soy chofer<small>Transmitir mi recorrido</small></button>
+      <form id="form-chofer" hidden><label for="codigo-chofer">Código del bus</label><input id="codigo-chofer" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-2345" required><button type="submit">Continuar</button></form>
+      <button type="button" data-rol="admin">Administro buses<small>Ingresar buses y recorridos</small></button>
+      <form id="form-admin" hidden><label for="clave-ingreso">Clave de administración</label><input id="clave-ingreso" type="password" autocomplete="current-password" required><button type="submit">Entrar</button></form>
+    </div>
+    <p id="error-ingreso" class="aviso-ingreso" role="alert" hidden></p>
+  </div>
+</dialog>
 
 <dialog id="dialogo-aviso" aria-labelledby="titulo-aviso">
   <form id="form-aviso">

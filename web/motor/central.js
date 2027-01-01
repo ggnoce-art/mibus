@@ -83,9 +83,11 @@ export class Central {
     const numero = texto(String(d.numero ?? ''), 6, 'Número');
     const otros = [...this.buses.values()].filter((b) => b.id !== d.id);
     exigir(!patente || !otros.some((b) => b.patente === patente), 'Ya hay un bus con esa patente.');
+    exigir(d.color == null || /^#[0-9a-f]{6}$/i.test(d.color), 'Color no válido.');
     const bus = {
       id: previo?.id ?? nuevoId(), numero, patente, empresa: texto(d.empresa, 60, 'Empresa'), recorrido: d.recorrido, prueba: d.prueba === true,
       codigo: previo?.codigo ?? nuevoCodigo(), desfase: previo?.desfase ?? crypto.getRandomValues(new Uint16Array(1))[0] / 65536,
+      ...(d.color ? { color: d.color.toLowerCase() } : {}), // sin color propio usa el de su recorrido
     };
     if (previo && (previo.recorrido !== bus.recorrido || previo.prueba !== bus.prueba)) this.#olvidarBus(bus.id);
     this.buses.set(bus.id, bus);

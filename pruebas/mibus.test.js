@@ -128,7 +128,11 @@ test('ingreso de buses: valida y no filtra códigos', () => {
   assert.throws(() => c.administrar('constructor', {}, T), /Acción/);
   assert.ok(!JSON.stringify(c.estado(T)).includes(codigo));
   assert.ok(JSON.stringify(c.estado(T, true)).includes(codigo));
+  assert.throws(() => c.administrar('guardar-bus', { ...REAL, id, color: 'red;x:1' }, T), /Color/);
+  c.administrar('guardar-bus', { ...REAL, id, color: '#FF0000' }, T);
+  assert.equal(c.buses.get(id).color, '#ff0000');
   c.administrar('guardar-bus', { ...REAL, id, numero: '99' }, T);
+  assert.equal(c.buses.get(id).color, undefined, 'sin color vuelve al del recorrido');
   assert.equal(c.buses.size, 1);
   assert.equal(c.buses.get(id).codigo, codigo, 'editar no cambia el código');
 });

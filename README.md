@@ -37,6 +37,8 @@ Las dos se pueden instalar como app desde el navegador.
 
 El GPS de los teléfonos solo funciona si el sitio está en HTTPS (o en `localhost`). El código es una llave: quien lo tenga puede mover ese bus.
 
+Cada bus usa el color de su recorrido, salvo que elijas otro al ingresarlo.
+
 ## Crear recorridos de prueba
 
 En **Administrar > Recorridos**, toca el mapa para marcar el camino. "Ajustar a los caminos" usa el servidor público de OSRM, así que le envía esos puntos.
@@ -76,7 +78,7 @@ Variables: `PORT`, `CLAVE_ADMIN`, `ARCHIVO_DATOS` y `TRAS_PROXY=1` si hay un pro
 ## Límites de esta beta
 
 - **Los horarios pueden estar viejos.** Vienen de un [documento municipal sin fecha](https://www.sancarlos.cl/pdf/tto-HorarioBuses.pdf). Hay que confirmarlos en los terminales.
-- **Los recorridos van en línea recta entre localidades.** `node scripts/trazados.mjs` los lleva a los caminos reales. Se probó solo con respuestas simuladas.
+- **Los recorridos siguen los caminos, pero no están verificados.** OSRM elige la ruta más rápida entre localidades, que puede no ser la del bus. Para recalcularlos: Actions > "Ajustar recorridos a los caminos", o `node scripts/trazados.mjs`.
 - Las localidades sin coordenadas encontradas aparecen como texto ("También por…"), no en el mapa. Falta también el recorrido de Buses Martínez a Huenutil y San Gregorio, y otros de Ñiquén.
 - Los minutos suponen 40 km/h (50 a Chillán) y 40 segundos por parada. Hay que medirlos.
 - Buses y recorridos se guardan en un archivo; posiciones y avisos viven en memoria. Funciona con un solo proceso.
@@ -85,7 +87,7 @@ Variables: `PORT`, `CLAVE_ADMIN`, `ARCHIVO_DATOS` y `TRAS_PROXY=1` si hay un pro
 
 ## Próximos pasos
 
-1. Trazados reales y horarios confirmados.
+1. Trazados y horarios confirmados con las empresas.
 2. Piloto con 2 o 3 buses de una empresa.
 3. App del chofer con GPS en segundo plano (por ejemplo con Capacitor).
 4. Usuarios por empresa, cada una con sus buses.

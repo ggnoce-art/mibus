@@ -1,5 +1,5 @@
 // Primero la red; si falla, la última copia. La API nunca se guarda.
-const CAJA = 'mibus-2';
+const CAJA = 'mibus-3';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(clients.claim()));
 self.addEventListener('fetch', (e) => {

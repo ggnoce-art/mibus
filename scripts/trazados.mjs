@@ -21,4 +21,15 @@ for (const r of red.recorridos) {
   console.log(`${r.nombre}: ${(j.routes[0].distance / 1000).toFixed(1)} km`);
   await new Promise((ok) => setTimeout(ok, 1100)); // el servidor público pide un pedido por segundo
 }
-await writeFile(archivo, `${JSON.stringify(red, null, 1)}\n`);
+// Cada recorrido en dos líneas, para que los cambios se lean bien en GitHub.
+const { localidades, recorridos, ...resto } = red;
+await writeFile(archivo, `{
+${Object.entries(resto).map(([k, v]) => ` ${JSON.stringify(k)}: ${JSON.stringify(v)},`).join('\n')}
+ "localidades": {
+${Object.entries(localidades).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n')}
+ },
+ "recorridos": [
+${recorridos.map(({ trazo, ...r }) => `  ${JSON.stringify(r).slice(0, -1)},\n   "trazo": ${JSON.stringify(trazo)}}`).join(',\n')}
+ ]
+}
+`);
