@@ -1,0 +1,101 @@
+# MiBus
+
+Los buses rurales de San Carlos, Ñuble, en vivo en el mapa. El chofer transmite con su teléfono, la gente ve por dónde viene su bus y puede avisar si viene lleno o si hay un taco.
+
+Beta con 15 recorridos y 20 destinos. Trae un simulador para probar con 100 buses o más sin salir a la calle.
+
+> Proyecto independiente. No tiene relación con las empresas de buses, con Red Regional, con la Municipalidad de San Carlos ni con el Ministerio de Transportes.
+
+**[Ver la demo](https://ggnoce-art.github.io/mibus/)**: los buses son de prueba.
+
+## Partir
+
+Necesitas Node 22 o superior. No hay nada que instalar.
+
+```bash
+CLAVE_ADMIN=elige-una npm start     # http://localhost:3000
+npm test
+```
+
+En Windows (PowerShell): `$env:CLAVE_ADMIN="elige-una"; npm start`. Si no defines la clave, se crea una y aparece en la consola.
+
+Entra a **Administrar** con esa clave y agrega 100 buses de prueba.
+
+La carpeta `web/` también funciona sola, sin servidor, como demo: ahí todo queda guardado en el navegador de cada persona.
+
+## Publicar
+
+- **Demo:** se publica sola en GitHub Pages con cada cambio en `web/`. También sirve cualquier hosting estático.
+- **App real:** necesita un hosting con Node 22 o Docker, HTTPS y disco permanente. Define `CLAVE_ADMIN` y `ARCHIVO_DATOS` (una ruta dentro de ese disco), y `TRAS_PROXY=1` si el hosting pone un proxy delante. Usa una sola instancia.
+
+Las dos se pueden instalar como app desde el navegador.
+
+## Ingresar buses
+
+- **De prueba:** recorren la ruta solos. Se pueden acelerar ×10 o ×30.
+- **Reales:** necesitan patente. Cada uno recibe un código. El chofer abre `chofer.html`, lo escribe y su teléfono transmite cada 10 segundos.
+
+El GPS de los teléfonos solo funciona si el sitio está en HTTPS (o en `localhost`). El código es una llave: quien lo tenga puede mover ese bus.
+
+## Crear recorridos de prueba
+
+En **Administrar > Recorridos**, toca el mapa para marcar el camino. "Ajustar a los caminos" usa el servidor público de OSRM, así que le envía esos puntos.
+
+## Estructura
+
+```
+web/
+  motor/geo.js       medir y proyectar sobre una línea
+  motor/red.js       recorridos, horarios, simulador y dónde va cada bus
+  motor/central.js   buses, GPS, avisos y todas las validaciones
+  datos/red.json     localidades, recorridos y horarios  <- lo más fácil de mejorar
+  app.js  admin.js   pantalla del pasajero y de administración
+  chofer.html/.js    transmisión del chofer
+  fuente.js          API o demo
+servidor/index.js    API y archivos, solo módulos de Node
+scripts/trazados.mjs trazados por los caminos
+pruebas/
+```
+
+El simulador no envía datos: la posición de un bus de prueba se calcula a partir de la hora, por eso todos ven lo mismo.
+
+## API
+
+| Método | Ruta | Cuerpo |
+|---|---|---|
+| GET | `/api/estado` | Buses con su última posición, recorridos creados y avisos |
+| POST | `/api/chofer` | `{codigo, lat, lon}`. Sirve también para conectar un GPS instalado en el bus |
+| POST | `/api/abordo` | `{bus, lat, lon, sesion}` |
+| POST | `/api/ocupacion` | `{bus, valor: "lleno"\|"asientos"}` |
+| POST | `/api/avisos` | `{tipo: "taco"\|"accidente"\|"corte", lat, lon, sesion}` |
+| POST | `/api/votos` | `{id, vigente: true\|false, sesion}` |
+| GET, POST | `/api/admin` | Con `Authorization: Bearer <CLAVE_ADMIN>`. Acciones: `guardar-bus`, `borrar-bus`, `guardar-recorrido`, `borrar-recorrido`, `flota-prueba`, `borrar-pruebas`, `velocidad` |
+
+Variables: `PORT`, `CLAVE_ADMIN`, `ARCHIVO_DATOS` y `TRAS_PROXY=1` si hay un proxy propio delante.
+
+## Límites de esta beta
+
+- **Los horarios pueden estar viejos.** Vienen de un [documento municipal sin fecha](https://www.sancarlos.cl/pdf/tto-HorarioBuses.pdf). Hay que confirmarlos en los terminales.
+- **Los recorridos van en línea recta entre localidades.** `node scripts/trazados.mjs` los lleva a los caminos reales. Se probó solo con respuestas simuladas.
+- Las localidades sin coordenadas encontradas aparecen como texto ("También por…"), no en el mapa. Falta también el recorrido de Buses Martínez a Huenutil y San Gregorio, y otros de Ñiquén.
+- Los minutos suponen 40 km/h (50 a Chillán) y 40 segundos por parada. Hay que medirlos.
+- Buses y recorridos se guardan en un archivo; posiciones y avisos viven en memoria. Funciona con un solo proceso.
+- Una sola clave de administración para todos.
+- La página del chofer deja de transmitir si se bloquea el teléfono.
+
+## Próximos pasos
+
+1. Trazados reales y horarios confirmados.
+2. Piloto con 2 o 3 buses de una empresa.
+3. App del chofer con GPS en segundo plano (por ejemplo con Capacitor).
+4. Usuarios por empresa, cada una con sus buses.
+5. Base de datos, historial y tiempos medidos por tramo.
+6. Exportar GTFS y GTFS-RT.
+
+## Licencias
+
+Código: [MIT](LICENSE). Mapa y coordenadas: © colaboradores de OpenStreetMap (ODbL), con apoyo de Wikipedia y GeoNames. Leaflet: BSD-2. Letra Overpass: SIL OFL 1.1.
+
+El servidor público de mapas de OpenStreetMap es para uso liviano. Con mucho público hay que contratar otro o instalar uno propio (`TESELAS` en `web/app.js`).
+
+¿Quieres ayudar? Lee [CONTRIBUTING.md](CONTRIBUTING.md) y [PRIVACIDAD.md](PRIVACIDAD.md).

@@ -1,0 +1,14 @@
+{
+  "name": "mibus",
+  "version": "0.2.0-beta",
+  "description": "Buses rurales de San Carlos (Ñuble) en vivo en el mapa, con buses de prueba y avisos de la comunidad",
+  "type": "module",
+  "license": "MIT",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node servidor/index.js",
+    "dev": "node --watch servidor/index.js",
+    "test": "node --test pruebas/*.test.js"
+  }
+}

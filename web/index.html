@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<title>MiBus San Carlos</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Buses rurales de San Carlos, Ñuble, en vivo en el mapa.">
+<meta name="theme-color" content="#00573d">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icono-180.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header class="letrero">
+  <div class="marco">
+    <div class="marca">
+      <h1>MiBus</h1><span>Beta</span>
+      <nav aria-label="Secciones"><button type="button" id="ir-ver" data-seccion="ver">Ver buses</button><button type="button" id="ir-admin" data-seccion="admin">Administrar</button></nav>
+    </div>
+    <div class="viaje" id="viaje">
+      <label for="origen">Estoy en</label><select id="origen"></select>
+      <label for="destino">Voy a</label><select id="destino"></select>
+      <button id="invertir" type="button" aria-label="Invertir origen y destino">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20V5M8 5 4 9M8 5l4 4M16 4v15M16 19l-4-4M16 19l4-4"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<section class="mapa" aria-label="Mapa de buses">
+  <div id="mapa"></div>
+  <p class="cinta" id="cinta" hidden></p>
+  <button class="flotante" id="seguir" type="button" aria-pressed="true" hidden>Seguir el bus</button>
+  <button class="flotante avisar" id="avisar" type="button">Avisar algo en la ruta</button>
+</section>
+
+<main class="panel">
+  <div id="compartiendo" class="compartiendo" hidden><span id="compartiendo-texto"></span><button id="detener" type="button">Detener</button></div>
+  <p id="mensaje" class="mensaje" role="status" hidden></p>
+  <div id="contenido"><p class="cargando">Cargando buses…</p></div>
+</main>
+
+<dialog id="dialogo-aviso" aria-labelledby="titulo-aviso">
+  <form id="form-aviso">
+    <h2 id="titulo-aviso">¿Qué está pasando?</h2>
+    <div class="tipos" id="tipos-aviso"></div>
+    <label for="lugar">Cerca de</label><select id="lugar"></select>
+    <p class="nota">Si vas manejando, no uses el teléfono. Pídele a un acompañante que avise.</p>
+    <div class="acciones"><button type="button" class="plano" id="cancelar-aviso">Cancelar</button><button type="submit" class="fuerte">Publicar aviso</button></div>
+  </form>
+</dialog>
+
+<script src="vendor/leaflet.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

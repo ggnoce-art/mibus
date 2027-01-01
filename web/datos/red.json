@@ -1,0 +1,210 @@
+{
+ "zonaHoraria": "America/Santiago",
+ "origen": "san-carlos",
+ "fuenteHorarios": "Dirección de Tránsito, Municipalidad de San Carlos: https://www.sancarlos.cl/pdf/tto-HorarioBuses.pdf (documento sin fecha)",
+ "fuenteCoordenadas": "Coordenadas de localidades de OpenStreetMap (© colaboradores, ODbL), Wikipedia y GeoNames. Los Sauces es aproximada.",
+ "localidades": {
+  "san-carlos": {"nombre": "San Carlos", "lat": -36.42482, "lon": -71.95812},
+  "chillan": {"nombre": "Chillán", "lat": -36.6066, "lon": -72.1034},
+  "cachapoal": {"nombre": "Cachapoal", "lat": -36.46126, "lon": -71.72772},
+  "paso-ancho": {"nombre": "Paso Ancho", "lat": -36.46164, "lon": -71.68359},
+  "san-fabian": {"nombre": "San Fabián de Alico", "lat": -36.5566, "lon": -71.5499},
+  "los-sauces": {"nombre": "Los Sauces", "lat": -36.65, "lon": -71.2833},
+  "trabuncura": {"nombre": "Trabuncura", "lat": -36.41012, "lon": -71.6182},
+  "las-arboledas": {"nombre": "Las Arboledas", "lat": -36.44894, "lon": -71.84775},
+  "ribera-de-nuble": {"nombre": "Ribera de Ñuble", "lat": -36.47985, "lon": -71.75499},
+  "monte-blanco": {"nombre": "Monte Blanco", "lat": -36.49008, "lon": -71.92095},
+  "san-gregorio": {"nombre": "San Gregorio", "lat": -36.28184, "lon": -71.81505},
+  "niquen": {"nombre": "Ñiquén", "lat": -36.29204, "lon": -71.90006},
+  "buli": {"nombre": "Buli", "lat": -36.36563, "lon": -71.8869},
+  "zemita": {"nombre": "Zemita", "lat": -36.39845, "lon": -71.73823},
+  "agua-buena": {"nombre": "Agua Buena", "lat": -36.41598, "lon": -71.84226},
+  "chicalindo": {"nombre": "Chicalindo", "lat": -36.36228, "lon": -72.20818},
+  "torrecillas": {"nombre": "Torrecillas", "lat": -36.35495, "lon": -72.32219},
+  "quilelto": {"nombre": "Quilelto", "lat": -36.50004, "lon": -71.9784},
+  "cuadrapangue": {"nombre": "Cuadrapangue", "lat": -36.50215, "lon": -71.99224},
+  "san-pedro-de-lilahue": {"nombre": "San Pedro de Lilahue", "lat": -36.46246, "lon": -72.01715},
+  "quinquehua": {"nombre": "Quinquehua", "lat": -36.37992, "lon": -72.00371}
+ },
+ "recorridos": [
+  {
+   "id": "chillan",
+   "nombre": "Chillán",
+   "paradas": ["san-carlos", "chillan"],
+   "empresas": ["Buses Cinta Azul", "Buses Ñuble", "Buses Línea J.F.", "Línea Lurin", "Soc. Parada y Soto", "Terminal La Palmera"],
+   "velocidad": 50,
+   "frecuencia": {
+    "semana": ["06:40", "22:00", 7],
+    "sabado": ["06:40", "22:00", 7],
+    "domingo": ["07:00", "21:30", 15]
+   }
+  },
+  {
+   "id": "san-fabian",
+   "nombre": "San Fabián de Alico",
+   "paradas": ["san-carlos", "cachapoal", "paso-ancho", "san-fabian"],
+   "empresas": ["Buses Ruta Cordillera", "Arle-Bus", "Buses Echeverría"],
+   "salidas": {
+    "semana": ["07:30", "08:00", "09:00", "10:00", "10:30", "11:00", "11:30", "12:00", "12:30", "13:00", "13:30", "14:30", "14:45", "15:30", "16:00", "16:30", "17:00", "17:30", "18:00", "18:30", "19:00", "19:30", "20:00", "20:30"],
+    "sabado": ["07:30", "08:00", "09:00", "10:00", "10:30", "11:00", "11:30", "12:00", "12:30", "13:00", "13:30", "14:30", "14:45", "15:30", "16:00", "16:30", "17:00", "17:30", "18:00", "18:30", "19:00", "19:30", "20:00", "20:30"],
+    "domingo": ["08:00", "10:00", "12:00", "14:00", "18:00", "20:00"]
+   },
+   "tambienPasa": ["Montecillo", "Mutupin", "El Sauce", "Tres Esquinas", "La Vega"]
+  },
+  {
+   "id": "los-sauces",
+   "nombre": "Los Sauces",
+   "paradas": ["san-carlos", "cachapoal", "paso-ancho", "san-fabian", "los-sauces"],
+   "empresas": ["Buses Carlos Cerda"],
+   "salidas": {
+    "semana": ["16:00"],
+    "sabado": [],
+    "domingo": []
+   }
+  },
+  {
+   "id": "trabuncura",
+   "nombre": "Trabuncura",
+   "paradas": ["san-carlos", "cachapoal", "paso-ancho", "trabuncura"],
+   "empresas": ["Plamabus"],
+   "salidas": {
+    "semana": ["12:30", "16:30"],
+    "sabado": ["12:30", "16:30"],
+    "domingo": []
+   },
+   "tambienPasa": ["La Montaña"]
+  },
+  {
+   "id": "ribera-arboledas",
+   "nombre": "Ribera de Ñuble por Las Arboledas",
+   "paradas": ["san-carlos", "las-arboledas", "ribera-de-nuble"],
+   "empresas": ["Hugo Caro Muñoz", "Aler-Bus", "Alar-Bus"],
+   "salidas": {
+    "semana": ["08:10", "11:00", "11:30", "12:30", "13:00", "13:30", "16:00", "17:00", "17:30", "18:00", "19:00"],
+    "sabado": ["11:00", "11:30", "12:30", "13:00", "13:30", "16:00", "17:00", "17:30", "19:00"],
+    "domingo": []
+   },
+   "tambienPasa": ["Mutupin", "Los Galpones", "San Luis", "Muticura"]
+  },
+  {
+   "id": "ribera-monte-blanco",
+   "nombre": "Ribera de Ñuble por Monte Blanco",
+   "paradas": ["san-carlos", "monte-blanco", "ribera-de-nuble"],
+   "empresas": ["Merino Hnos."],
+   "salidas": {
+    "semana": ["11:15", "12:00", "16:30", "17:45"],
+    "sabado": ["11:15", "12:00", "16:30", "17:45"],
+    "domingo": []
+   },
+   "tambienPasa": ["Carán", "Los Naranjos", "Los Galpones", "San Luis", "Nueva Esperanza"]
+  },
+  {
+   "id": "monte-blanco",
+   "nombre": "Monte Blanco",
+   "paradas": ["san-carlos", "monte-blanco"],
+   "empresas": ["Isaac Henríquez", "Buses Colo-Colo"],
+   "salidas": {
+    "semana": ["11:45", "12:00", "16:30", "17:00", "18:30"],
+    "sabado": ["11:45", "12:00", "16:30", "17:00", "18:30"],
+    "domingo": []
+   },
+   "tambienPasa": ["Carán", "Las Dunas", "El Torreón", "El Rosario"]
+  },
+  {
+   "id": "niquen",
+   "nombre": "San Gregorio y Ñiquén",
+   "paradas": ["san-carlos", "san-gregorio", "niquen"],
+   "empresas": ["Buses Arias"],
+   "salidas": {
+    "semana": ["13:00", "16:00"],
+    "sabado": ["13:00", "16:00"],
+    "domingo": []
+   },
+   "tambienPasa": ["Otinhue", "Belén", "Agua Fría", "Comillaún"]
+  },
+  {
+   "id": "zemita",
+   "nombre": "Zemita",
+   "paradas": ["san-carlos", "buli", "zemita"],
+   "empresas": ["Olea-Bus", "Buses J.M."],
+   "salidas": {
+    "semana": ["11:55", "12:00", "17:00", "19:00"],
+    "sabado": ["11:55", "12:00", "17:00", "19:00"],
+    "domingo": []
+   },
+   "tambienPasa": ["San Fernando", "San Jorge", "La Gloria", "Paso Salas", "El Peumo"]
+  },
+  {
+   "id": "buli",
+   "nombre": "Buli",
+   "paradas": ["san-carlos", "buli"],
+   "empresas": ["Tomás Méndez Fuentes"],
+   "salidas": {
+    "semana": ["12:00", "17:00"],
+    "sabado": ["12:00", "17:00"],
+    "domingo": []
+   },
+   "tambienPasa": ["San Vicente", "Chacay", "Los Indios", "Bella Unión"]
+  },
+  {
+   "id": "agua-buena",
+   "nombre": "Agua Buena",
+   "paradas": ["san-carlos", "agua-buena"],
+   "empresas": ["Buses Andrades"],
+   "salidas": {
+    "semana": ["12:00", "18:00"],
+    "sabado": [],
+    "domingo": []
+   },
+   "tambienPasa": ["Montecillos", "La Variante", "El Sauce"]
+  },
+  {
+   "id": "torrecillas",
+   "nombre": "Torrecillas",
+   "paradas": ["san-carlos", "chicalindo", "torrecillas"],
+   "empresas": ["Línea Azul Arias Hnos."],
+   "salidas": {
+    "semana": ["12:00", "16:15", "16:45"],
+    "sabado": ["12:00", "16:15", "16:45"],
+    "domingo": []
+   },
+   "tambienPasa": ["Las Mercedes", "Trilico", "Las Juntas", "Pichoco", "Lircay"]
+  },
+  {
+   "id": "cuadrapangue",
+   "nombre": "Cuadrapangue",
+   "paradas": ["san-carlos", "quilelto", "cuadrapangue"],
+   "empresas": ["M.C.O."],
+   "salidas": {
+    "semana": ["12:30", "17:30"],
+    "sabado": ["12:30", "17:30"],
+    "domingo": []
+   },
+   "tambienPasa": ["San Camilo", "Las Mercedes"]
+  },
+  {
+   "id": "lilahue",
+   "nombre": "San Pedro de Lilahue",
+   "paradas": ["san-carlos", "san-pedro-de-lilahue"],
+   "empresas": ["Álvaro Jeldres Acuña"],
+   "salidas": {
+    "semana": ["13:00", "17:30"],
+    "sabado": ["13:00", "17:30"],
+    "domingo": []
+   },
+   "tambienPasa": ["Las Mercedes", "San Jorge", "El Almendro", "Santa Rosa"]
+  },
+  {
+   "id": "quinquehua",
+   "nombre": "Quinquehua",
+   "paradas": ["san-carlos", "quinquehua"],
+   "empresas": ["Buses Montecinos e Hijos"],
+   "salidas": {
+    "semana": ["14:00", "16:45"],
+    "sabado": ["14:00", "16:45"],
+    "domingo": []
+   },
+   "tambienPasa": ["San Javier de Verquico"]
+  }
+ ]
+}

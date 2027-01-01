@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<title>MiBus chofer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#00573d">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body class="chofer">
+<main>
+  <h1>MiBus chofer</h1>
+  <form id="form">
+    <label for="codigo">Código del bus</label>
+    <input id="codigo" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-2345" required>
+    <button type="submit" class="fuerte" id="partir">Empezar a transmitir</button>
+  </form>
+  <section id="activo" hidden>
+    <h2 id="bus"></h2>
+    <p class="senal" id="senal" role="status">Buscando señal de GPS…</p>
+    <button type="button" class="plano" id="parar">Terminar recorrido</button>
+  </section>
+  <p id="error" class="mensaje" role="alert" hidden></p>
+  <p class="nota">Actívalo antes de partir y deja el teléfono fijo y enchufado. No lo toques mientras manejas. La pantalla tiene que quedar encendida: si se bloquea, el bus deja de verse.</p>
+</main>
+<script type="module" src="chofer.js"></script>
+</body>
+</html>
