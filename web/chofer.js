@@ -1,4 +1,4 @@
-// Transmite el GPS del teléfono del chofer cada 10 segundos.
+// Transmite el GPS del teléfono del chofer cada 5 segundos.
 const $ = (id) => document.getElementById(id);
 let vigia = null, bloqueo = null, ultimo = 0, enviando = false, ultimoOk = 0;
 
@@ -18,7 +18,7 @@ function parar(txt) {
 }
 
 async function enviar({ coords, timestamp }) {
-  if (enviando || coords.accuracy > 200 || Date.now() - timestamp > 30_000 || Date.now() - ultimo < 10_000) return;
+  if (enviando || coords.accuracy > 200 || Date.now() - timestamp > 30_000 || Date.now() - ultimo < 4_800) return;
   enviando = true; ultimo = Date.now();
   try {
     const r = await fetch(new URL('api/chofer', import.meta.url), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ codigo: $('codigo').value, lat: coords.latitude, lon: coords.longitude }) });

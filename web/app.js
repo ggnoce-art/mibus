@@ -216,15 +216,34 @@ function flecha(r, u) {
   return `<i class="flecha" style="left:${Math.round(50 + dx * t * 25)}%;top:${Math.round(50 + dy * t * 50)}%;--giro:${giro}deg"></i>`;
 }
 
-function mover() { // corre varias veces por segundo
+/* El GPS de un bus real llega cada 5 segundos. Entre una señal y otra se supone que sigue por su camino
+   a la velocidad que traía. Nunca más de 20 segundos: si deja de transmitir, se queda donde avisó. */
+const ADELANTO_SEG = 20, rastros = new Map(); // bus -> { t, km, v (km/h) }
+function anticipar(b, r, u) {
+  if (b.prueba || u.nivel !== 'vivo' || u.fuera || u.km == null) return u;
+  let x = rastros.get(b.id);
+  if (!x || x.t !== u.t) {
+    const horas = x ? (u.t - x.t) / 3_600_000 : 0, avance = x ? Math.abs(u.km - x.km) : 0;
+    const medida = horas > 0 && horas < 1 / 30 ? Math.min(90, avance < 0.015 ? 0 : avance / horas) : 0;
+    rastros.set(b.id, x = { t: u.t, km: u.km, v: medida && x?.v ? (medida * 2 + x.v) / 3 : medida });
+  }
+  if (!u.sentido || !x.v) return u;
+  const km = Math.max(0, Math.min(r.linea.largo, u.km + u.sentido * x.v * Math.min(ADELANTO_SEG, u.edad) / 3600));
+  const [a, o] = puntoEnKm(r.linea, u.km), [c, d] = puntoEnKm(r.linea, km);
+  return { ...u, km, lat: u.lat + c - a, lon: u.lon + d - o };
+}
+const dondeVa = (b, r, ahora) => anticipar(b, r, ubicar(b, r, estado.sim, ahora));
+
+function mover() { // decide qué buses se ven y cómo; corre 4 veces por segundo
   const ahora = fuente.ahora();
   ubicados = [];
   const vistos = new Set(), visibles = lineasVisibles();
   for (const b of estado.buses) {
     const r = recorridos.get(b.recorrido);
     if (!r) continue;
-    const u = ubicar(b, r, estado.sim, ahora);
+    const u = dondeVa(b, r, ahora);
     ubicados.push({ b, r, u });
+    if (eligiendo) continue; // al elegir paradero el mapa va sin buses
     if (u.nivel === 'sin-senal' || (visibles && !visibles.has(r.id))) continue;
     if (seccion === 'ver' && vista.tipo === 'lista' && mostrados && !mostrados.has(b.id)) continue; // en el mapa, los mismos de la lista
     vistos.add(b.id);
@@ -236,20 +255,44 @@ function mover() { // corre varias veces por segundo
         .on('click', (ev) => { if (admin.creando) admin.agregarPunto({ lat: +ev.latlng.lat.toFixed(5), lon: +ev.latlng.lng.toFixed(5) }); else verBus(b.id); });
       marcas.set(b.id, x = { m, lat: u.lat, lon: u.lon, html });
     }
+    x.b = b; x.r = r;
     if (x.html !== html) { x.html = html; x.m.setIcon(icono(html)); x.m.setZIndexOffset(elegido ? 3000 : u.nivel === 'vivo' ? 1000 : 0); }
-    // Los buses de prueba ya vienen continuos; el GPS real llega cada 10 s y se suaviza.
-    const f = b.prueba || quieto.matches ? 1 : 0.08;
-    x.lat += (u.lat - x.lat) * f; x.lon += (u.lon - x.lon) * f;
     x.m.setLatLng([x.lat, x.lon]);
-    if (elegido && siguiendo && !mapa._animatingZoom) centrar(x.lat, x.lon);
   }
   for (const [id, x] of marcas) if (!vistos.has(id)) { x.m.remove(); marcas.delete(id); }
 }
 const icono = (html) => L.divIcon({ className: '', html, iconSize: [0, 0] });
 
-let ultimoCuadro = 0;
+/** Desliza los buses visibles en cada cuadro, sin redondear a píxeles enteros, para que no avancen a saltos. */
+function deslizar(seg) {
+  if (mapa._animatingZoom) return;
+  const ahora = fuente.ahora(), esquina = mapa.getPixelOrigin();
+  for (const x of marcas.values()) {
+    const u = dondeVa(x.b, x.r, ahora);
+    if (u.lat == null) continue;
+    const f = x.b.prueba || quieto.matches ? 1 : 1 - Math.exp(-seg / 0.7); // una corrección del GPS se nota como un ajuste suave
+    x.lat += (u.lat - x.lat) * f; x.lon += (u.lon - x.lon) * f;
+    const p = mapa.project([x.lat, x.lon]).subtract(esquina), el = x.m.getElement();
+    if (el) el.style.transform = `translate3d(${p.x.toFixed(2)}px,${p.y.toFixed(2)}px,0)`;
+  }
+}
+/** Al seguir un bus, el mapa se desliza con él en vez de saltar. */
+function acompanar() {
+  const x = vista.tipo === 'bus' && siguiendo && marcas.get(vista.id);
+  if (!x || mapa._animatingZoom) return;
+  if (quieto.matches) { centrar(x.lat, x.lon); return; }
+  const t = tapado(), { x: w, y: h } = mapa.getSize(), p = mapa.latLngToContainerPoint([x.lat, x.lon]);
+  const d = [p.x - (t.x + w) / 2, p.y - (h - t.y) / 2], lejos = Math.hypot(...d);
+  if (lejos > Math.max(w, h)) centrar(x.lat, x.lon);
+  else if (lejos > 12) mapa.panBy(d, { animate: true, duration: 1, easeLinearity: 1, noMoveStart: true });
+}
+
+let ultimoCuadro = 0, ultimoMover = 0, ultimoPaso = 0;
 function cuadro(t) {
-  if (t - ultimoCuadro > (quieto.matches ? 1000 : 66)) { ultimoCuadro = t; mover(); }
+  const calma = quieto.matches ? 1000 : 0;
+  if (t - ultimoMover > Math.max(250, calma)) { ultimoMover = t; mover(); }
+  if (t - ultimoPaso > 1000) { ultimoPaso = t; acompanar(); }
+  if (t - ultimoCuadro >= calma) { deslizar(Math.min(1, (t - ultimoCuadro) / 1000)); ultimoCuadro = t; }
   requestAnimationFrame(cuadro);
 }
 
@@ -576,7 +619,7 @@ if (CENTRAL) {
   $('ingreso').addEventListener('cancel', (ev) => { ev.preventDefault(); entrar(); });
 }
 $('detener').addEventListener('click', () => detener('Dejaste de compartir tu ubicación.'));
-$('seguir').addEventListener('click', () => { siguiendo = true; botonSeguir(); mover(); });
+$('seguir').addEventListener('click', () => { siguiendo = true; botonSeguir(); acompanar(); });
 
 /* ---------- Elegir un paradero en el mapa ---------- */
 

@@ -37,7 +37,7 @@ Las dos se pueden instalar como app desde el navegador.
 ## Ingresar buses
 
 - **De prueba:** recorren la ruta solos. Se pueden acelerar ×10 o ×30.
-- **Reales:** necesitan patente. Cada uno recibe un código. El chofer entra a la Central, toca **Soy chofer**, lo escribe y su teléfono transmite cada 10 segundos.
+- **Reales:** necesitan patente. Cada uno recibe un código. El chofer entra a la Central, toca **Soy chofer**, lo escribe y su teléfono transmite cada 5 segundos.
 
 El GPS de los teléfonos solo funciona si el sitio está en HTTPS (o en `localhost`). El código es una llave: quien lo tenga puede mover ese bus.
 
