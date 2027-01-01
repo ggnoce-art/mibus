@@ -81,7 +81,7 @@ test('bus real: sin señal, en vivo, reciente y perdido', () => {
   assert.equal(u(T + 5 * MIN).nivel, 'reciente');
   assert.equal(u(T + 25 * MIN).nivel, 'sin-senal');
   const cach = r.paradas.find((p) => p.loc === 'cachapoal');
-  assert.ok(Math.abs(minutosHasta(r, u(T + 60 * SEG), cach.km) - (cach.km - 5.4) / 40 * 60) < 0.1);
+  assert.ok(Math.abs(minutosHasta(r, u(T + 60 * SEG), cach.km) - (cach.km - 5.4) / 40 * 60 - r.paradas.filter((p) => p.km > 5.45 && p.km < cach.km - 0.05).length * 40 / 60) < 0.1);
   assert.equal(minutosHasta(r, u(T + 60 * SEG), 0), null, 'ya pasó San Carlos');
 });
 

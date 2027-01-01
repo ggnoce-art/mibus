@@ -19,6 +19,11 @@ for (const r of red.recorridos) {
     return ok;
   }).map(([lon, lat]) => [+lat.toFixed(5), +lon.toFixed(5)]);
   console.log(`${r.nombre}: ${(j.routes[0].distance / 1000).toFixed(1)} km`);
+  j.routes[0].legs.forEach((t, i) => { // un tramo mucho más largo que la línea recta suele ser un punto mal ubicado
+    const [a, b] = [r.paradas[i], r.paradas[i + 1]].map((id) => red.localidades[id]);
+    const recta = Math.hypot((a.lat - b.lat) * 111, (a.lon - b.lon) * 89), km = t.distance / 1000;
+    if (km > 2 * recta + 2) console.log(`  revisar ${a.nombre} - ${b.nombre}: ${km.toFixed(1)} km por camino, ${recta.toFixed(1)} en línea recta`);
+  });
   await new Promise((ok) => setTimeout(ok, 1100)); // el servidor público pide un pedido por segundo
 }
 // Cada recorrido en dos líneas, para que los cambios se lean bien en GitHub.
