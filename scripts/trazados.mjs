@@ -9,7 +9,7 @@ const archivo = new URL('../web/datos/red.json', import.meta.url);
 const red = JSON.parse(await readFile(archivo, 'utf8'));
 for (const r of red.recorridos) {
   const puntos = r.paradas.map((id) => `${red.localidades[id].lon},${red.localidades[id].lat}`).join(';');
-  const j = await (await fetch(`${url}/route/v1/driving/${puntos}?overview=full&geometries=geojson`)).json();
+  const j = await (await fetch(`${url}/route/v1/driving/${puntos}?overview=full&geometries=geojson&continue_straight=false`)).json();
   if (j.code !== 'Ok') throw new Error(`${r.id}: ${j.message ?? j.code}`);
   let previo = null;
   const l = j.routes[0].geometry.coordinates;

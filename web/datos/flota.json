@@ -1,911 +1,911 @@
 {
- "publicado": "2027-01-01T13:49:43.882Z",
+ "publicado": "2027-01-01T14:48:15.841Z",
  "recorridos": [],
  "buses": [
   {
-   "id": "4fe17e58bf",
+   "id": "5b62ddfe81",
    "numero": "1",
    "patente": "",
    "empresa": "Bus de prueba",
    "recorrido": "chillan",
    "prueba": true,
-   "desfase": 0.049999999999999996
+   "desfase": 0.06999999999999999
   },
   {
-   "id": "8fbaaf5129",
+   "id": "07545a4d7a",
    "numero": "2",
    "patente": "",
    "empresa": "Bus de prueba",
    "recorrido": "chillan",
    "prueba": true,
-   "desfase": 0.19285714285714287
+   "desfase": 0.27
   },
   {
-   "id": "f80948184b",
+   "id": "b2ec4251af",
    "numero": "3",
    "patente": "",
    "empresa": "Bus de prueba",
    "recorrido": "chillan",
    "prueba": true,
-   "desfase": 0.33571428571428574
+   "desfase": 0.47000000000000003
   },
   {
-   "id": "b10b465182",
+   "id": "2795435fa8",
    "numero": "4",
    "patente": "",
    "empresa": "Bus de prueba",
    "recorrido": "chillan",
    "prueba": true,
-   "desfase": 0.4785714285714286
+   "desfase": 0.67
   },
   {
-   "id": "2910b14355",
+   "id": "44a516b686",
    "numero": "5",
    "patente": "",
    "empresa": "Bus de prueba",
    "recorrido": "chillan",
    "prueba": true,
-   "desfase": 0.6214285714285713
+   "desfase": 0.8699999999999999
   },
   {
-   "id": "901bd0a5d1",
+   "id": "63d6cc1f8c",
    "numero": "6",
    "patente": "",
    "empresa": "Bus de prueba",
-   "recorrido": "chillan",
+   "recorrido": "san-fabian",
    "prueba": true,
-   "desfase": 0.7642857142857142
+   "desfase": 0.05833333333333333
   },
   {
-   "id": "fe8078ae5c",
+   "id": "80140d1fd8",
    "numero": "7",
    "patente": "",
    "empresa": "Bus de prueba",
-   "recorrido": "chillan",
+   "recorrido": "san-fabian",
    "prueba": true,
-   "desfase": 0.9071428571428571
+   "desfase": 0.225
   },
   {
-   "id": "d351ce5403",
+   "id": "4a9e9bedae",
    "numero": "8",
    "patente": "",
    "empresa": "Bus de prueba",
    "recorrido": "san-fabian",
    "prueba": true,
-   "desfase": 0.03888888888888889
+   "desfase": 0.39166666666666666
   },
   {
-   "id": "66980c0631",
+   "id": "839e2859ea",
    "numero": "9",
    "patente": "",
    "empresa": "Bus de prueba",
    "recorrido": "san-fabian",
    "prueba": true,
-   "desfase": 0.15000000000000002
+   "desfase": 0.5583333333333333
   },
   {
-   "id": "49d72197e8",
+   "id": "f78f3148e6",
    "numero": "10",
    "patente": "",
    "empresa": "Bus de prueba",
    "recorrido": "san-fabian",
    "prueba": true,
-   "desfase": 0.2611111111111111
+   "desfase": 0.725
   },
   {
-   "id": "01e00c6cb8",
+   "id": "68d4634b26",
    "numero": "11",
    "patente": "",
    "empresa": "Bus de prueba",
    "recorrido": "san-fabian",
    "prueba": true,
-   "desfase": 0.37222222222222223
+   "desfase": 0.8916666666666666
   },
   {
-   "id": "b0f4d60e98",
+   "id": "dadc02e417",
    "numero": "12",
    "patente": "",
    "empresa": "Bus de prueba",
-   "recorrido": "san-fabian",
+   "recorrido": "los-sauces",
    "prueba": true,
-   "desfase": 0.4833333333333333
+   "desfase": 0.04375
   },
   {
-   "id": "b3a6a686b5",
+   "id": "8fc57994ff",
    "numero": "13",
    "patente": "",
    "empresa": "Bus de prueba",
-   "recorrido": "san-fabian",
+   "recorrido": "los-sauces",
    "prueba": true,
-   "desfase": 0.5944444444444444
+   "desfase": 0.16875
   },
   {
-   "id": "e5289463d8",
+   "id": "d441d6933f",
    "numero": "14",
    "patente": "",
    "empresa": "Bus de prueba",
-   "recorrido": "san-fabian",
+   "recorrido": "los-sauces",
    "prueba": true,
-   "desfase": 0.7055555555555555
+   "desfase": 0.29375
   },
   {
-   "id": "054cfb91b6",
+   "id": "a32661cf48",
    "numero": "15",
    "patente": "",
    "empresa": "Bus de prueba",
-   "recorrido": "san-fabian",
+   "recorrido": "los-sauces",
    "prueba": true,
-   "desfase": 0.8166666666666667
+   "desfase": 0.41875
   },
   {
-   "id": "857d122723",
+   "id": "daffdc80ec",
    "numero": "16",
    "patente": "",
    "empresa": "Bus de prueba",
-   "recorrido": "san-fabian",
+   "recorrido": "los-sauces",
    "prueba": true,
-   "desfase": 0.9277777777777777
+   "desfase": 0.54375
   },
   {
-   "id": "34e582c136",
+   "id": "25fff9873e",
    "numero": "17",
    "patente": "",
    "empresa": "Bus de prueba",
    "recorrido": "los-sauces",
    "prueba": true,
-   "desfase": 0.029166666666666664
+   "desfase": 0.66875
   },
   {
-   "id": "a23867b02d",
+   "id": "f62972ceb7",
    "numero": "18",
    "patente": "",
    "empresa": "Bus de prueba",
    "recorrido": "los-sauces",
    "prueba": true,
-   "desfase": 0.1125
+   "desfase": 0.79375
   },
   {
-   "id": "87f2c0931f",
+   "id": "5efef7f401",
    "numero": "19",
    "patente": "",
    "empresa": "Bus de prueba",
    "recorrido": "los-sauces",
    "prueba": true,
-   "desfase": 0.19583333333333333
-  },
-  {
-   "id": "9181ab926f",
-   "numero": "20",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "los-sauces",
-   "prueba": true,
-   "desfase": 0.2791666666666667
-  },
-  {
-   "id": "00dceeecbd",
-   "numero": "21",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "los-sauces",
-   "prueba": true,
-   "desfase": 0.3625
-  },
-  {
-   "id": "1efdbb3ae7",
-   "numero": "22",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "los-sauces",
-   "prueba": true,
-   "desfase": 0.4458333333333333
-  },
-  {
-   "id": "328aebef57",
-   "numero": "23",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "los-sauces",
-   "prueba": true,
-   "desfase": 0.5291666666666667
-  },
-  {
-   "id": "f6c5c1ef0c",
-   "numero": "24",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "los-sauces",
-   "prueba": true,
-   "desfase": 0.6124999999999999
-  },
-  {
-   "id": "262b230224",
-   "numero": "25",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "los-sauces",
-   "prueba": true,
-   "desfase": 0.6958333333333333
-  },
-  {
-   "id": "6f0fc78205",
-   "numero": "26",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "los-sauces",
-   "prueba": true,
-   "desfase": 0.7791666666666667
-  },
-  {
-   "id": "249fcea9b7",
-   "numero": "27",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "los-sauces",
-   "prueba": true,
-   "desfase": 0.8624999999999999
-  },
-  {
-   "id": "fab237bdff",
-   "numero": "28",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "los-sauces",
-   "prueba": true,
-   "desfase": 0.9458333333333333
-  },
-  {
-   "id": "79569d1f54",
-   "numero": "29",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "trabuncura",
-   "prueba": true,
-   "desfase": 0.04375
-  },
-  {
-   "id": "06590f66b1",
-   "numero": "30",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "trabuncura",
-   "prueba": true,
-   "desfase": 0.16875
-  },
-  {
-   "id": "7ddc7aecb0",
-   "numero": "31",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "trabuncura",
-   "prueba": true,
-   "desfase": 0.29375
-  },
-  {
-   "id": "2796a4467c",
-   "numero": "32",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "trabuncura",
-   "prueba": true,
-   "desfase": 0.41875
-  },
-  {
-   "id": "13749faf9b",
-   "numero": "33",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "trabuncura",
-   "prueba": true,
-   "desfase": 0.54375
-  },
-  {
-   "id": "4e2af10e31",
-   "numero": "34",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "trabuncura",
-   "prueba": true,
-   "desfase": 0.66875
-  },
-  {
-   "id": "0ea2221fd5",
-   "numero": "35",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "trabuncura",
-   "prueba": true,
-   "desfase": 0.79375
-  },
-  {
-   "id": "a1b8ead0be",
-   "numero": "36",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "trabuncura",
-   "prueba": true,
    "desfase": 0.91875
   },
   {
-   "id": "1fec665eda",
-   "numero": "37",
+   "id": "3372ee2943",
+   "numero": "20",
    "patente": "",
    "empresa": "Bus de prueba",
-   "recorrido": "ribera-arboledas",
+   "recorrido": "trabuncura",
    "prueba": true,
    "desfase": 0.05833333333333333
   },
   {
-   "id": "dd4990133a",
-   "numero": "38",
+   "id": "87e703d600",
+   "numero": "21",
    "patente": "",
    "empresa": "Bus de prueba",
-   "recorrido": "ribera-arboledas",
+   "recorrido": "trabuncura",
    "prueba": true,
    "desfase": 0.225
   },
   {
-   "id": "e2fb9c440c",
-   "numero": "39",
+   "id": "9dbb4c222e",
+   "numero": "22",
    "patente": "",
    "empresa": "Bus de prueba",
-   "recorrido": "ribera-arboledas",
+   "recorrido": "trabuncura",
    "prueba": true,
    "desfase": 0.39166666666666666
   },
   {
-   "id": "4fb55ea1a3",
-   "numero": "40",
+   "id": "b52112bea2",
+   "numero": "23",
    "patente": "",
    "empresa": "Bus de prueba",
-   "recorrido": "ribera-arboledas",
+   "recorrido": "trabuncura",
    "prueba": true,
    "desfase": 0.5583333333333333
   },
   {
-   "id": "310838b832",
-   "numero": "41",
+   "id": "e8323e3ea8",
+   "numero": "24",
    "patente": "",
    "empresa": "Bus de prueba",
-   "recorrido": "ribera-arboledas",
+   "recorrido": "trabuncura",
    "prueba": true,
    "desfase": 0.725
   },
   {
-   "id": "9b4940e7c5",
-   "numero": "42",
+   "id": "b2d5563bc3",
+   "numero": "25",
    "patente": "",
    "empresa": "Bus de prueba",
-   "recorrido": "ribera-arboledas",
+   "recorrido": "trabuncura",
    "prueba": true,
    "desfase": 0.8916666666666666
   },
   {
-   "id": "b2fe631c17",
-   "numero": "43",
+   "id": "00a6852ca1",
+   "numero": "26",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "ribera-arboledas",
+   "prueba": true,
+   "desfase": 0.06999999999999999
+  },
+  {
+   "id": "b500c54cd4",
+   "numero": "27",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "ribera-arboledas",
+   "prueba": true,
+   "desfase": 0.27
+  },
+  {
+   "id": "4c574969ab",
+   "numero": "28",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "ribera-arboledas",
+   "prueba": true,
+   "desfase": 0.47000000000000003
+  },
+  {
+   "id": "8534bd742a",
+   "numero": "29",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "ribera-arboledas",
+   "prueba": true,
+   "desfase": 0.67
+  },
+  {
+   "id": "1bcbcd22cc",
+   "numero": "30",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "ribera-arboledas",
+   "prueba": true,
+   "desfase": 0.8699999999999999
+  },
+  {
+   "id": "3948a64ed2",
+   "numero": "31",
    "patente": "",
    "empresa": "Bus de prueba",
    "recorrido": "ribera-monte-blanco",
+   "prueba": true,
+   "desfase": 0.05833333333333333
+  },
+  {
+   "id": "7b277e3704",
+   "numero": "32",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "ribera-monte-blanco",
+   "prueba": true,
+   "desfase": 0.225
+  },
+  {
+   "id": "6431b75f9f",
+   "numero": "33",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "ribera-monte-blanco",
+   "prueba": true,
+   "desfase": 0.39166666666666666
+  },
+  {
+   "id": "e10c7462b2",
+   "numero": "34",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "ribera-monte-blanco",
+   "prueba": true,
+   "desfase": 0.5583333333333333
+  },
+  {
+   "id": "860be0b868",
+   "numero": "35",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "ribera-monte-blanco",
+   "prueba": true,
+   "desfase": 0.725
+  },
+  {
+   "id": "7020aa978b",
+   "numero": "36",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "ribera-monte-blanco",
+   "prueba": true,
+   "desfase": 0.8916666666666666
+  },
+  {
+   "id": "841649054e",
+   "numero": "37",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "monte-blanco",
+   "prueba": true,
+   "desfase": 0.0875
+  },
+  {
+   "id": "89d261adb5",
+   "numero": "38",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "monte-blanco",
+   "prueba": true,
+   "desfase": 0.3375
+  },
+  {
+   "id": "0fb6f5eab8",
+   "numero": "39",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "monte-blanco",
+   "prueba": true,
+   "desfase": 0.5875
+  },
+  {
+   "id": "0c5b6665e6",
+   "numero": "40",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "monte-blanco",
+   "prueba": true,
+   "desfase": 0.8375
+  },
+  {
+   "id": "ea1a045ec1",
+   "numero": "41",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "niquen",
+   "prueba": true,
+   "desfase": 0.04375
+  },
+  {
+   "id": "f8690272f1",
+   "numero": "42",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "niquen",
+   "prueba": true,
+   "desfase": 0.16875
+  },
+  {
+   "id": "bbd31611c4",
+   "numero": "43",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "niquen",
+   "prueba": true,
+   "desfase": 0.29375
+  },
+  {
+   "id": "8029056e18",
+   "numero": "44",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "niquen",
+   "prueba": true,
+   "desfase": 0.41875
+  },
+  {
+   "id": "921e42ac14",
+   "numero": "45",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "niquen",
+   "prueba": true,
+   "desfase": 0.54375
+  },
+  {
+   "id": "a610cf065a",
+   "numero": "46",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "niquen",
+   "prueba": true,
+   "desfase": 0.66875
+  },
+  {
+   "id": "7f1345f550",
+   "numero": "47",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "niquen",
+   "prueba": true,
+   "desfase": 0.79375
+  },
+  {
+   "id": "3143161b76",
+   "numero": "48",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "niquen",
+   "prueba": true,
+   "desfase": 0.91875
+  },
+  {
+   "id": "ace609b731",
+   "numero": "49",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "zemita",
+   "prueba": true,
+   "desfase": 0.05833333333333333
+  },
+  {
+   "id": "d5767b6a86",
+   "numero": "50",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "zemita",
+   "prueba": true,
+   "desfase": 0.225
+  },
+  {
+   "id": "a811f0fcc3",
+   "numero": "51",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "zemita",
+   "prueba": true,
+   "desfase": 0.39166666666666666
+  },
+  {
+   "id": "51043bebed",
+   "numero": "52",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "zemita",
+   "prueba": true,
+   "desfase": 0.5583333333333333
+  },
+  {
+   "id": "9e3141a29d",
+   "numero": "53",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "zemita",
+   "prueba": true,
+   "desfase": 0.725
+  },
+  {
+   "id": "54c0b5b026",
+   "numero": "54",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "zemita",
+   "prueba": true,
+   "desfase": 0.8916666666666666
+  },
+  {
+   "id": "6f5c7262bc",
+   "numero": "55",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "buli",
+   "prueba": true,
+   "desfase": 0.06999999999999999
+  },
+  {
+   "id": "1067c93ee0",
+   "numero": "56",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "buli",
+   "prueba": true,
+   "desfase": 0.27
+  },
+  {
+   "id": "9db482d02a",
+   "numero": "57",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "buli",
+   "prueba": true,
+   "desfase": 0.47000000000000003
+  },
+  {
+   "id": "66f7a58de2",
+   "numero": "58",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "buli",
+   "prueba": true,
+   "desfase": 0.67
+  },
+  {
+   "id": "f1875af0a5",
+   "numero": "59",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "buli",
+   "prueba": true,
+   "desfase": 0.8699999999999999
+  },
+  {
+   "id": "3adc8bd527",
+   "numero": "60",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "agua-buena",
+   "prueba": true,
+   "desfase": 0.11666666666666665
+  },
+  {
+   "id": "f4a9ac5042",
+   "numero": "61",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "agua-buena",
+   "prueba": true,
+   "desfase": 0.45
+  },
+  {
+   "id": "dbcee61662",
+   "numero": "62",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "agua-buena",
+   "prueba": true,
+   "desfase": 0.7833333333333333
+  },
+  {
+   "id": "54f94c05f1",
+   "numero": "63",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "torrecillas",
    "prueba": true,
    "desfase": 0.049999999999999996
   },
   {
-   "id": "db05a0bc17",
-   "numero": "44",
+   "id": "32978fdf48",
+   "numero": "64",
    "patente": "",
    "empresa": "Bus de prueba",
-   "recorrido": "ribera-monte-blanco",
+   "recorrido": "torrecillas",
    "prueba": true,
    "desfase": 0.19285714285714287
   },
   {
-   "id": "1093b77495",
-   "numero": "45",
+   "id": "e8a719fc2d",
+   "numero": "65",
    "patente": "",
    "empresa": "Bus de prueba",
-   "recorrido": "ribera-monte-blanco",
+   "recorrido": "torrecillas",
    "prueba": true,
    "desfase": 0.33571428571428574
   },
   {
-   "id": "bf101adcd5",
-   "numero": "46",
+   "id": "c6bb06c258",
+   "numero": "66",
    "patente": "",
    "empresa": "Bus de prueba",
-   "recorrido": "ribera-monte-blanco",
+   "recorrido": "torrecillas",
    "prueba": true,
    "desfase": 0.4785714285714286
   },
   {
-   "id": "dd64236696",
-   "numero": "47",
+   "id": "45a034e405",
+   "numero": "67",
    "patente": "",
    "empresa": "Bus de prueba",
-   "recorrido": "ribera-monte-blanco",
+   "recorrido": "torrecillas",
    "prueba": true,
    "desfase": 0.6214285714285713
   },
   {
-   "id": "c84ce78f6e",
-   "numero": "48",
+   "id": "f0c2b218eb",
+   "numero": "68",
    "patente": "",
    "empresa": "Bus de prueba",
-   "recorrido": "ribera-monte-blanco",
+   "recorrido": "torrecillas",
    "prueba": true,
    "desfase": 0.7642857142857142
   },
   {
-   "id": "2b631f8eb1",
-   "numero": "49",
+   "id": "c2d7ac79e9",
+   "numero": "69",
    "patente": "",
    "empresa": "Bus de prueba",
-   "recorrido": "ribera-monte-blanco",
+   "recorrido": "torrecillas",
    "prueba": true,
    "desfase": 0.9071428571428571
   },
   {
-   "id": "d203ea6be6",
-   "numero": "50",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "monte-blanco",
-   "prueba": true,
-   "desfase": 0.0875
-  },
-  {
-   "id": "856cd1c2ee",
-   "numero": "51",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "monte-blanco",
-   "prueba": true,
-   "desfase": 0.3375
-  },
-  {
-   "id": "b56d525f1a",
-   "numero": "52",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "monte-blanco",
-   "prueba": true,
-   "desfase": 0.5875
-  },
-  {
-   "id": "05a2c4f33a",
-   "numero": "53",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "monte-blanco",
-   "prueba": true,
-   "desfase": 0.8375
-  },
-  {
-   "id": "864981518e",
-   "numero": "54",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "niquen",
-   "prueba": true,
-   "desfase": 0.04375
-  },
-  {
-   "id": "dd6480acee",
-   "numero": "55",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "niquen",
-   "prueba": true,
-   "desfase": 0.16875
-  },
-  {
-   "id": "2197667a2a",
-   "numero": "56",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "niquen",
-   "prueba": true,
-   "desfase": 0.29375
-  },
-  {
-   "id": "1055d5e5d3",
-   "numero": "57",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "niquen",
-   "prueba": true,
-   "desfase": 0.41875
-  },
-  {
-   "id": "f0a18bed47",
-   "numero": "58",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "niquen",
-   "prueba": true,
-   "desfase": 0.54375
-  },
-  {
-   "id": "86556bee1a",
-   "numero": "59",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "niquen",
-   "prueba": true,
-   "desfase": 0.66875
-  },
-  {
-   "id": "79299cee67",
-   "numero": "60",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "niquen",
-   "prueba": true,
-   "desfase": 0.79375
-  },
-  {
-   "id": "04d8adee1b",
-   "numero": "61",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "niquen",
-   "prueba": true,
-   "desfase": 0.91875
-  },
-  {
-   "id": "98e1754fbd",
-   "numero": "62",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "zemita",
-   "prueba": true,
-   "desfase": 0.04375
-  },
-  {
-   "id": "b57736f3b7",
-   "numero": "63",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "zemita",
-   "prueba": true,
-   "desfase": 0.16875
-  },
-  {
-   "id": "0358edc1ab",
-   "numero": "64",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "zemita",
-   "prueba": true,
-   "desfase": 0.29375
-  },
-  {
-   "id": "903c3bf792",
-   "numero": "65",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "zemita",
-   "prueba": true,
-   "desfase": 0.41875
-  },
-  {
-   "id": "c90abbf108",
-   "numero": "66",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "zemita",
-   "prueba": true,
-   "desfase": 0.54375
-  },
-  {
-   "id": "19163dd025",
-   "numero": "67",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "zemita",
-   "prueba": true,
-   "desfase": 0.66875
-  },
-  {
-   "id": "05be0372f7",
-   "numero": "68",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "zemita",
-   "prueba": true,
-   "desfase": 0.79375
-  },
-  {
-   "id": "1f9d84f5ab",
-   "numero": "69",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "zemita",
-   "prueba": true,
-   "desfase": 0.91875
-  },
-  {
-   "id": "956cf7e535",
+   "id": "3ab576881f",
    "numero": "70",
    "patente": "",
    "empresa": "Bus de prueba",
-   "recorrido": "buli",
+   "recorrido": "cuadrapangue",
    "prueba": true,
-   "desfase": 0.06999999999999999
+   "desfase": 0.0875
   },
   {
-   "id": "3fa0ee7fde",
+   "id": "20bfa4a7a7",
    "numero": "71",
    "patente": "",
    "empresa": "Bus de prueba",
-   "recorrido": "buli",
+   "recorrido": "cuadrapangue",
    "prueba": true,
-   "desfase": 0.27
+   "desfase": 0.3375
   },
   {
-   "id": "5430fda70a",
+   "id": "82f0a8d852",
    "numero": "72",
    "patente": "",
    "empresa": "Bus de prueba",
-   "recorrido": "buli",
+   "recorrido": "cuadrapangue",
    "prueba": true,
-   "desfase": 0.47000000000000003
+   "desfase": 0.5875
   },
   {
-   "id": "f38f7243aa",
+   "id": "c7945a725f",
    "numero": "73",
    "patente": "",
    "empresa": "Bus de prueba",
-   "recorrido": "buli",
+   "recorrido": "cuadrapangue",
    "prueba": true,
-   "desfase": 0.67
+   "desfase": 0.8375
   },
   {
-   "id": "fa437d5877",
+   "id": "3b695d4555",
    "numero": "74",
    "patente": "",
    "empresa": "Bus de prueba",
-   "recorrido": "buli",
+   "recorrido": "lilahue",
    "prueba": true,
-   "desfase": 0.8699999999999999
+   "desfase": 0.06999999999999999
   },
   {
-   "id": "67efe4ca15",
+   "id": "cd6e433fb8",
    "numero": "75",
    "patente": "",
    "empresa": "Bus de prueba",
-   "recorrido": "agua-buena",
+   "recorrido": "lilahue",
    "prueba": true,
-   "desfase": 0.06999999999999999
+   "desfase": 0.27
   },
   {
-   "id": "2e65d74d54",
+   "id": "618c65ef0f",
    "numero": "76",
    "patente": "",
    "empresa": "Bus de prueba",
-   "recorrido": "agua-buena",
-   "prueba": true,
-   "desfase": 0.27
-  },
-  {
-   "id": "9fb101f141",
-   "numero": "77",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "agua-buena",
+   "recorrido": "lilahue",
    "prueba": true,
    "desfase": 0.47000000000000003
   },
   {
-   "id": "9d565ae2c8",
-   "numero": "78",
+   "id": "8b5fc8055a",
+   "numero": "77",
    "patente": "",
    "empresa": "Bus de prueba",
-   "recorrido": "agua-buena",
+   "recorrido": "lilahue",
    "prueba": true,
    "desfase": 0.67
   },
   {
-   "id": "2f817bad8a",
-   "numero": "79",
+   "id": "d486acfc04",
+   "numero": "78",
    "patente": "",
    "empresa": "Bus de prueba",
-   "recorrido": "agua-buena",
+   "recorrido": "lilahue",
    "prueba": true,
    "desfase": 0.8699999999999999
   },
   {
-   "id": "dc4edba79b",
+   "id": "086c9c69fb",
+   "numero": "79",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "quinquehua",
+   "prueba": true,
+   "desfase": 0.0875
+  },
+  {
+   "id": "f4e0d93b61",
    "numero": "80",
    "patente": "",
    "empresa": "Bus de prueba",
-   "recorrido": "torrecillas",
+   "recorrido": "quinquehua",
    "prueba": true,
-   "desfase": 0.04375
+   "desfase": 0.3375
   },
   {
-   "id": "d0eeb6b4dd",
+   "id": "1f9952e1bf",
    "numero": "81",
    "patente": "",
    "empresa": "Bus de prueba",
-   "recorrido": "torrecillas",
+   "recorrido": "quinquehua",
    "prueba": true,
-   "desfase": 0.16875
+   "desfase": 0.5875
   },
   {
-   "id": "0997ebe958",
+   "id": "1b987d1856",
    "numero": "82",
    "patente": "",
    "empresa": "Bus de prueba",
-   "recorrido": "torrecillas",
+   "recorrido": "quinquehua",
    "prueba": true,
-   "desfase": 0.29375
+   "desfase": 0.8375
   },
   {
-   "id": "c407a55dbf",
+   "id": "dc2270901f",
    "numero": "83",
    "patente": "",
    "empresa": "Bus de prueba",
-   "recorrido": "torrecillas",
+   "recorrido": "huenutil",
    "prueba": true,
-   "desfase": 0.41875
+   "desfase": 0.05833333333333333
   },
   {
-   "id": "d886eea5c7",
+   "id": "5827162303",
    "numero": "84",
    "patente": "",
    "empresa": "Bus de prueba",
-   "recorrido": "torrecillas",
+   "recorrido": "huenutil",
    "prueba": true,
-   "desfase": 0.54375
+   "desfase": 0.225
   },
   {
-   "id": "137549c1af",
+   "id": "21b0054d62",
    "numero": "85",
    "patente": "",
    "empresa": "Bus de prueba",
-   "recorrido": "torrecillas",
+   "recorrido": "huenutil",
    "prueba": true,
-   "desfase": 0.66875
+   "desfase": 0.39166666666666666
   },
   {
-   "id": "0361b6351a",
+   "id": "e354927ce1",
    "numero": "86",
    "patente": "",
    "empresa": "Bus de prueba",
-   "recorrido": "torrecillas",
+   "recorrido": "huenutil",
    "prueba": true,
-   "desfase": 0.79375
+   "desfase": 0.5583333333333333
   },
   {
-   "id": "1ffca5c495",
+   "id": "6bee571af0",
    "numero": "87",
    "patente": "",
    "empresa": "Bus de prueba",
-   "recorrido": "torrecillas",
+   "recorrido": "huenutil",
    "prueba": true,
-   "desfase": 0.91875
+   "desfase": 0.725
   },
   {
-   "id": "de86470ab6",
+   "id": "4502d2c430",
    "numero": "88",
    "patente": "",
    "empresa": "Bus de prueba",
-   "recorrido": "cuadrapangue",
+   "recorrido": "huenutil",
+   "prueba": true,
+   "desfase": 0.8916666666666666
+  },
+  {
+   "id": "e3041a3554",
+   "numero": "89",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "flor-de-niquen",
+   "prueba": true,
+   "desfase": 0.049999999999999996
+  },
+  {
+   "id": "e73344f932",
+   "numero": "90",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "flor-de-niquen",
+   "prueba": true,
+   "desfase": 0.19285714285714287
+  },
+  {
+   "id": "27ea1b11ef",
+   "numero": "91",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "flor-de-niquen",
+   "prueba": true,
+   "desfase": 0.33571428571428574
+  },
+  {
+   "id": "b6c881e46d",
+   "numero": "92",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "flor-de-niquen",
+   "prueba": true,
+   "desfase": 0.4785714285714286
+  },
+  {
+   "id": "e048692fa7",
+   "numero": "93",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "flor-de-niquen",
+   "prueba": true,
+   "desfase": 0.6214285714285713
+  },
+  {
+   "id": "24f185e652",
+   "numero": "94",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "flor-de-niquen",
+   "prueba": true,
+   "desfase": 0.7642857142857142
+  },
+  {
+   "id": "3055cb6206",
+   "numero": "95",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "flor-de-niquen",
+   "prueba": true,
+   "desfase": 0.9071428571428571
+  },
+  {
+   "id": "455a3d0903",
+   "numero": "96",
+   "patente": "",
+   "empresa": "Bus de prueba",
+   "recorrido": "chacay",
    "prueba": true,
    "desfase": 0.06999999999999999
   },
   {
-   "id": "ad8f6d439e",
-   "numero": "89",
+   "id": "43fc2f3412",
+   "numero": "97",
    "patente": "",
    "empresa": "Bus de prueba",
-   "recorrido": "cuadrapangue",
+   "recorrido": "chacay",
    "prueba": true,
    "desfase": 0.27
   },
   {
-   "id": "097047849d",
-   "numero": "90",
+   "id": "1861fc9988",
+   "numero": "98",
    "patente": "",
    "empresa": "Bus de prueba",
-   "recorrido": "cuadrapangue",
+   "recorrido": "chacay",
    "prueba": true,
    "desfase": 0.47000000000000003
   },
   {
-   "id": "1886d95491",
-   "numero": "91",
+   "id": "9f2da36811",
+   "numero": "99",
    "patente": "",
    "empresa": "Bus de prueba",
-   "recorrido": "cuadrapangue",
+   "recorrido": "chacay",
    "prueba": true,
    "desfase": 0.67
   },
   {
-   "id": "644e1fd04a",
-   "numero": "92",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "cuadrapangue",
-   "prueba": true,
-   "desfase": 0.8699999999999999
-  },
-  {
-   "id": "8e19218df0",
-   "numero": "93",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "lilahue",
-   "prueba": true,
-   "desfase": 0.0875
-  },
-  {
-   "id": "b7833250e2",
-   "numero": "94",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "lilahue",
-   "prueba": true,
-   "desfase": 0.3375
-  },
-  {
-   "id": "d9828dba6f",
-   "numero": "95",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "lilahue",
-   "prueba": true,
-   "desfase": 0.5875
-  },
-  {
-   "id": "3c92d79be1",
-   "numero": "96",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "lilahue",
-   "prueba": true,
-   "desfase": 0.8375
-  },
-  {
-   "id": "da165ed3ac",
-   "numero": "97",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "quinquehua",
-   "prueba": true,
-   "desfase": 0.0875
-  },
-  {
-   "id": "775ea6a2db",
-   "numero": "98",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "quinquehua",
-   "prueba": true,
-   "desfase": 0.3375
-  },
-  {
-   "id": "ec6475b0bd",
-   "numero": "99",
-   "patente": "",
-   "empresa": "Bus de prueba",
-   "recorrido": "quinquehua",
-   "prueba": true,
-   "desfase": 0.5875
-  },
-  {
-   "id": "75cd7e9ec5",
+   "id": "82f6b89deb",
    "numero": "100",
    "patente": "",
    "empresa": "Bus de prueba",
-   "recorrido": "quinquehua",
+   "recorrido": "chacay",
    "prueba": true,
-   "desfase": 0.8375
+   "desfase": 0.8699999999999999
   }
  ],
  "sim": {
-  "base": 1798804800000,
-  "desde": 1798804800000,
+  "base": 1798814895840,
+  "desde": 1798814895840,
   "factor": 10
  }
 }
