@@ -137,7 +137,22 @@ h1 { font-size: 24px; font-weight: 700 }
 option, optgroup { background: var(--tarjeta); color: var(--tinta) }
 #invertir { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 44px; background: none; display: grid; place-items: center; padding: 0 }
 
+/* Filtros por línea */
+.filtros { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--orilla)) 16px; padding: 2px var(--orilla) }
+.filtros::-webkit-scrollbar { display: none }
+.filtros button { flex: none; min-width: 46px; min-height: 40px; padding: 0 13px; border-radius: 20px; background: var(--tarjeta); font-weight: 600; font-size: 16px; font-variant-numeric: tabular-nums }
+.filtros button:not(:first-child)::before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; background: var(--bus) }
+.filtros button[aria-pressed=true] { background: var(--bus); color: #fff }
+.filtros button:first-child[aria-pressed=true] { background: var(--tinta); color: var(--fondo) }
+.filtros button[aria-pressed=true]::before { background: #fff !important }
+.antes { margin: -6px 2px 12px }
+.abrir { margin-top: 12px; color: var(--accion); background: var(--tarjeta) }
+
 /* Elegir un paradero */
+.eligiendo .controles { display: none }
+.medio.eligiendo .leaflet-marker-icon:has(.ciudad.menor) { display: none } /* los paraderos chicos aparecen al acercarse */
+.leaflet-container.medio.eligiendo .m-ruta { stroke-width: 3px; stroke: light-dark(#a9a9b0, #6a6a70) }
+.leaflet-container.medio.eligiendo .m-borde { opacity: 0 }
 .elegir { flex: 1; overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; padding: 0 var(--orilla) calc(28px + env(safe-area-inset-bottom, 0px)) }
 .elegir::-webkit-scrollbar { display: none }
 .elegir-titulo { display: flex; align-items: center; justify-content: space-between }
@@ -149,7 +164,6 @@ option, optgroup { background: var(--tarjeta); color: var(--tinta) }
 #opciones li + li::before { left: 16px }
 .opcion-lugar { background: none; width: 100%; min-height: 50px; padding: 8px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; border-radius: 0 }
 .numeros { flex: none; display: flex; gap: 4px; font-size: 14px; color: var(--suave) }
-.pasan { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 15px; color: var(--suave) }
 .numero { font-style: normal; font-weight: 700; font-size: 13px; color: #fff; background: var(--bus); border-radius: 6px; min-width: 24px; padding: 2px 5px; text-align: center }
 .eligiendo .bus, .eligiendo .rombo { display: none }
 .eligiendo .ciudad { cursor: pointer }

@@ -45,6 +45,8 @@ Cada bus se ve con el número y el color de su línea (`numero` y `color` en `re
 
 ## Elegir un paradero
 
+Al entrar se ve solo el mapa con los destinos principales. Al tocar una zona se acerca y aparecen los paraderos; al elegir uno, los 4 buses que llegan primero. Lo demás (más buses, una sola línea, horarios) se abre si la persona quiere.
+
 Al tocar **Estoy en** o **Voy a** se abre el mapa con los terminales y paraderos. También se puede tocar cualquier punto de un camino. Una línea cuenta como que pasa por un lugar si su camino queda a menos de 150 metros, aunque no lo tenga entre sus paradas.
 
 ## Crear recorridos de prueba
