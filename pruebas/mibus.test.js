@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, mkdtempSync } from 'node:fs';
+import { readFileSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Central } from '../web/motor/central.js';
@@ -203,7 +203,7 @@ test('API de punta a punta, y los buses sobreviven a un reinicio', async (ctx) =
   assert.equal((await post('/api/ocupacion', { bus: id, valor: 'lleno' })).status, 200);
   assert.equal((await post('/api/avisos', '{mal')).status, 400);
   assert.equal((await post('/api/avisos', 'x'.repeat(9000))).status, 413);
-  for (let i = 0; i < 4; i++) await post('/api/avisos', {});
+  for (let i = 0; i < 5; i++) await post('/api/avisos', {});
   assert.equal((await post('/api/avisos', {})).status, 429);
   assert.equal((await fetch(`${url}/`)).status, 200);
   assert.match(await (await fetch(`${url}/central`)).text(), /MiBus Central/);
@@ -211,4 +211,86 @@ test('API de punta a punta, y los buses sobreviven a un reinicio', async (ctx) =
   assert.equal((await fetch(`${url}/%E0%A4%A`)).status, 400);
   url = await abrir();
   assert.equal((await (await fetch(`${url}/api/estado`)).json()).buses[0].numero, '12');
+});
+
+/* ---- Seguridad: cada prueba nació de un ataque que alguna vez funcionó ---- */
+
+test('un pasajero falso no bloquea al chofer, y un GPS que partió mal se recupera', () => {
+  const { c, id, codigo, r } = conBus();
+  c.posicionPasajero({ bus: id, ...en(r, 40) }, 'atacante', T);
+  c.posicionChofer({ codigo, ...en(r, 2) }, T + 5 * SEG);
+  assert.equal(publico(c, id, T).posicion.fuente, 'chofer');
+  const otro = (km, s) => c.posicionChofer({ codigo, ...en(r, km) }, T + s * SEG);
+  assert.throws(() => otro(20, 15), /saltó/); // una señal loca no mueve el bus
+  otro(2.1, 25);
+  assert.throws(() => otro(20, 35), /saltó/);
+  assert.throws(() => otro(20.1, 45), /saltó/);
+  otro(20.2, 55); // tres seguidas que calzan: el error era la posición anterior
+  assert.ok(Math.abs(publico(c, id, T).posicion.km - 20.2) < 0.05);
+});
+
+test('avisos: solo en la zona, con tope por persona, y una inundación no tapa los confirmados', () => {
+  const c = nueva(), a = (i, quien) => c.avisar({ tipo: 'taco', lat: -36.50 + (i % 20) * 0.0095, lon: -71.95 + Math.floor(i / 20) * 0.0115 }, quien, T + i);
+  assert.throws(() => c.avisar({ tipo: 'taco', lat: 10, lon: 10 }, 'sesion-aa', T), /lejos/);
+  const bueno = c.avisar({ tipo: 'corte', lat: -36.5566, lon: -71.55 }, 'vecino-1', T);
+  c.votar(bueno, true, 'vecino-2', T);
+  for (let i = 0; i < 10; i++) a(i, 'insistente');
+  assert.throws(() => a(10, 'insistente'), /muchos avisos/);
+  for (let i = 10; i < 260; i++) a(i, `persona-${i}`);
+  const { avisos } = c.estado(T + 300);
+  assert.equal(avisos.length, 200);
+  assert.ok(avisos.some((x) => x.id === bueno));
+  assert.ok(!JSON.stringify(avisos).includes('persona-'));
+});
+
+test('datos malformados: siempre un mensaje claro, nunca un error interno', () => {
+  const { c, id } = conBus(), raros = [{ toString: 1 }, [], {}, null, Infinity, '\0', [['chillan']], '__proto__', true];
+  const permitido = (f) => { try { f(); } catch (e) { assert.equal(e.constructor.name, 'ErrorUso', e.stack); } };
+  for (const x of raros) {
+    permitido(() => c.posicionChofer({ codigo: x, lat: x, lon: x }, T));
+    permitido(() => c.posicionPasajero({ bus: id, lat: x, lon: x }, x, T));
+    permitido(() => c.avisar({ tipo: x, lat: -36.4, lon: -71.9 }, 'sesion-aa', T));
+    permitido(() => c.votar(x, x, x, T));
+    permitido(() => c.administrar(x, {}, T));
+    for (const k of ['numero', 'patente', 'empresa', 'recorrido', 'color', 'id']) permitido(() => c.administrar('guardar-bus', { ...REAL, [k]: x }, T));
+    for (const k of ['nombre', 'puntos', 'trazo']) permitido(() => c.administrar('guardar-recorrido', { nombre: 'a', puntos: [x, x], [k]: x }, T));
+  }
+});
+
+test('servidor: clave bloqueada tras fallar, votos por IP, respuesta corta, compresión y respaldo', async (ctx) => {
+  const archivo = join(mkdtempSync(join(tmpdir(), 'mibus-')), 'datos.json');
+  const abrir = async () => {
+    const s = await crearServidor({ claveAdmin: 'secreta', archivo, trasProxy: true });
+    await new Promise((r) => s.listen(0, '127.0.0.1', r));
+    ctx.after(() => s.close());
+    return `http://127.0.0.1:${s.address().port}`;
+  };
+  let url = await abrir();
+  const post = (r, x, ip, clave) => fetch(url + r, { method: 'POST', headers: { 'x-forwarded-for': ip, ...(clave ? { authorization: `Bearer ${clave}` } : {}) }, body: JSON.stringify(x) });
+  for (let i = 0; i < 10; i++) assert.equal((await post('/api/admin', {}, '1.1.1.1', `mala${i}`)).status, 401);
+  assert.equal((await post('/api/admin', { accion: 'borrar-pruebas' }, '1.1.1.1', 'secreta')).status, 429);
+  assert.equal((await post('/api/admin', { accion: 'guardar-bus', ...REAL }, '2.2.2.2', 'secreta')).status, 200);
+  await post('/api/admin', { accion: 'flota-prueba', cantidad: 50 }, '2.2.2.2', 'secreta');
+
+  const pedir = async (v = '') => (await fetch(`${url}/api/estado?v=${v}`)).json();
+  const { id } = await (await post('/api/avisos', { tipo: 'taco', lat: -36.45, lon: -71.8, sesion: 'x' }, '3.3.3.3')).json();
+  for (const s of ['aaaaaaaa', 'bbbbbbbb', 'cccccccc']) await post('/api/votos', { id, vigente: false, sesion: s }, '2001:db8:1:2::9');
+  const todo = await pedir();
+  assert.equal(todo.avisos.length, 1);
+  const corta = await pedir(todo.v);
+  assert.equal(corta.buses, undefined);
+  assert.ok(JSON.stringify(corta).length < 400);
+  await post('/api/votos', { id, vigente: false }, '4.4.4.4');
+  await post('/api/votos', { id, vigente: false }, '5.5.5.5');
+  assert.equal((await pedir(todo.v)).avisos.length, 0);
+
+  const app = await fetch(`${url}/app.js`, { headers: { 'accept-encoding': 'gzip, br' } });
+  assert.equal(app.headers.get('content-encoding'), 'br');
+  assert.equal((await fetch(`${url}/app.js`, { headers: { 'if-none-match': app.headers.get('etag') } })).status, 304);
+  assert.match((await fetch(`${url}/`)).headers.get('content-security-policy'), /frame-ancestors 'none'/);
+  assert.equal((await (await fetch(`${url}/api/salud`)).json()).ok, true);
+
+  writeFileSync(archivo, '{"bus'); // se cortó la luz a medio guardar
+  url = await abrir();
+  assert.ok((await pedir()).buses.length >= 1);
 });

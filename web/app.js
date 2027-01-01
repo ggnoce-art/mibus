@@ -12,7 +12,6 @@ const esc = (x) => String(x).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const guardar = (k, x) => { try { localStorage.setItem(k, x); } catch { /* sin almacenamiento */ } };
 const guardado = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const LEYENDA = [['l-bus', 'Bus'], ['l-linea', 'Recorrido'], ['l-camino', 'Camino']];
-const MENORES = ['agua-buena', 'las-arboledas', 'paso-ancho', 'quilelto', 'san-pedro-de-lilahue', 'chicalindo', 'niquen']; // sus nombres aparecen al acercarse
 const quieto = matchMedia('(prefers-reduced-motion: reduce)');
 
 // Un bus visto de frente: techo, parabrisas, focos y ruedas.
@@ -50,7 +49,7 @@ L.tileLayer(TESELAS, { maxZoom: 19 }).on('tileload', () => { if (!conCalles) { c
 const lineas = new Map();
 const borrador = L.layerGroup().addTo(mapa);
 const localidades = Object.entries(loc).map(([id, p]) => {
-  const m = L.marker([p.lat, p.lon], { keyboard: false, zIndexOffset: -2000, icon: L.divIcon({ className: '', html: `<span class="ciudad ${id === red.origen ? 'principal' : MENORES.includes(id) ? 'menor' : ''}">${esc(p.nombre)}</span>`, iconSize: null, iconAnchor: [5, 10] }) }).addTo(mapa);
+  const m = L.marker([p.lat, p.lon], { keyboard: false, zIndexOffset: -2000, icon: L.divIcon({ className: '', html: `<span class="ciudad ${id === red.origen ? 'principal' : p.menor ? 'menor' : ''}">${esc(p.nombre)}</span>`, iconSize: null, iconAnchor: [5, 10] }) }).addTo(mapa);
   m.on('click', () => {
     if (admin.creando) admin.agregarPunto({ lat: p.lat, lon: p.lon, nombre: p.nombre, loc: id });
     else if (!CENTRAL && id !== origen) { destino = id; cambiarViaje(); }
@@ -377,12 +376,14 @@ function decir(txt) {
 
 let avisosPrevios = '';
 async function actualizar() {
+  let bien = true;
   try { estado = await fuente.estado(); }
-  catch (err) { decir(fuente.demo ? err.message : 'Sin conexión. Los buses reales pueden no estar donde se ven.'); }
+  catch (err) { bien = false; decir(fuente.demo ? err.message : 'Sin conexión. Los buses reales pueden no estar donde se ven.'); }
   armar(); mover(); marcarRutas(); cinta();
   const firma = JSON.stringify(estado.avisos);
   if (firma !== avisosPrevios) { avisosPrevios = firma; pintarAvisosMapa(); }
   pintar();
+  return bien;
 }
 async function enviar(accion, gracias) {
   try { await accion(); await actualizar(); pintarAdmin(); if (gracias) decir(gracias); return true; }
@@ -555,6 +556,17 @@ if (CENTRAL) {
   if (!fuente.esAdmin) mostrarIngreso();
 }
 requestAnimationFrame(cuadro);
-setInterval(actualizar, fuente.demo ? 30_000 : 5_000);
+// Se pregunta cada 5 segundos, no todos a la vez, menos seguido si el servidor falla y nada con la pantalla apagada.
+let fallas = 0, proxima;
+const otraVez = () => {
+  const cada = (fuente.demo ? 30_000 : Math.min(60_000, 5_000 * 2 ** fallas)) * (0.85 + Math.random() * 0.3);
+  clearTimeout(proxima);
+  proxima = setTimeout(async () => {
+    if (!document.hidden) fallas = (await actualizar()) ? 0 : fallas + 1;
+    otraVez();
+  }, cada);
+};
+otraVez();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { fallas = 0; actualizar(); otraVez(); } });
 setInterval(pintar, 2_000);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register(new URL('sw.js', import.meta.url)).catch(() => {});

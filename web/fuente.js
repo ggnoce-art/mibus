@@ -19,21 +19,27 @@ class FuenteApi {
   demo = false;
   #sesion = sesion();
   #desfase = 0;
+  #base = null; // última respuesta completa
   constructor(central) { this.central = central; this.clave = central ? leer('mibus-clave', 'sessionStorage') : null; }
   ahora() { return Date.now() + this.#desfase; }
   async #pedir(ruta, { cuerpo, admin } = {}) {
     const r = await fetch(new URL(`api/${ruta}`, import.meta.url), {
       method: cuerpo ? 'POST' : 'GET', body: cuerpo && JSON.stringify(cuerpo),
+      signal: AbortSignal.timeout(15_000),
       headers: { ...(cuerpo ? { 'content-type': 'application/json' } : {}), ...(admin ? { authorization: `Bearer ${encodeURIComponent(this.clave ?? '')}` } : {}) },
     });
     const x = await r.json().catch(() => null);
     if (r.status === 401) this.salir();
-    if (!r.ok || !x) throw new Error(x?.error ?? 'El servidor no respondió bien.');
+    if (!r.ok || !x) throw Object.assign(new Error(x?.error ?? 'El servidor no respondió bien.'), { ocupado: !!x?.error && (r.status === 429 || r.status >= 500) });
     return x;
   }
   async estado() {
-    const e = await this.#pedir(this.clave ? 'admin' : 'estado', { admin: !!this.clave });
+    let e = await this.#pedir(this.clave ? 'admin' : `estado${this.#base ? `?v=${this.#base.v}` : ''}`, { admin: !!this.clave });
     if (!Number.isFinite(e.ahora)) throw new Error('Respuesta no válida.');
+    if (e.vivo) { // los buses son los mismos de antes: solo llegó lo que se mueve
+      const { vivo, ...resto } = e, { buses, ...base } = this.#base;
+      e = { ...base, ...resto, buses: buses.map((b) => ({ ...b, ...(vivo[b.id] ?? { posicion: null, ocupacion: null }) })) };
+    } else if (e.v) this.#base = e;
     this.#desfase = e.ahora - Date.now(); // un teléfono con la hora mala no corre los buses
     return e;
   }
@@ -129,7 +135,7 @@ export async function crearFuente(red, central = false) {
     await api.estado();
     poner('mibus-servidor', '1');
     return api;
-  } catch { // en un sitio con servidor, una caída no debe disfrazarse de demo
-    return leer('mibus-servidor') === '1' ? api : new FuenteArchivo(red, await traerFlota(), central);
+  } catch (err) { // en un sitio con servidor, una caída no debe disfrazarse de demo
+    return err.ocupado || leer('mibus-servidor') === '1' ? api : new FuenteArchivo(red, await traerFlota(), central);
   }
 }
