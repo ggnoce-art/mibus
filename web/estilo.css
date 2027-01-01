@@ -60,7 +60,7 @@ small { display: block; font-size: 15px; color: var(--suave) }
 .grupo button[aria-pressed=true] { background: light-dark(#fff, #636366); font-weight: 600; box-shadow: 0 1px 4px #00000024 }
 
 /* Logo: la i sin punto (ı) lleva una estrella */
-.logo { white-space: nowrap; letter-spacing: -.03em }
+.logo { white-space: nowrap; letter-spacing: -.03em; display: inline-block; background: linear-gradient(180deg, light-dark(#4a74ff, #9db4ff), light-dark(#1a2fa8, #4f78ff)); -webkit-background-clip: text; background-clip: text; color: transparent }
 .logo .i { position: relative }
 .logo svg { position: absolute; left: 50%; top: .07em; width: .33em; height: .33em; transform: translateX(-50%); fill: var(--estrella) }
 .firma { color: var(--suave); font-size: 15px; white-space: nowrap }
@@ -130,7 +130,8 @@ h1 { font-size: 24px; font-weight: 700 }
 #salir { margin-left: auto }
 nav { flex: none; margin: 2px var(--orilla) 10px }
 body:not([data-rol=admin]) nav { display: none }
-.cuerpo { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 4px var(--orilla) calc(28px + env(safe-area-inset-bottom, 0px)) }
+.cuerpo::-webkit-scrollbar { display: none }
+.cuerpo { flex: 1; overflow-y: auto; scrollbar-width: none; /* como en iPhone: la barra no le quita ancho a las tarjetas */ overscroll-behavior: contain; padding: 4px var(--orilla) calc(28px + env(safe-area-inset-bottom, 0px)) }
 .viaje { flex: none; position: relative; margin: 2px var(--orilla) 12px; background: var(--tarjeta); border-radius: 14px; display: grid; grid-template-columns: auto minmax(0, 1fr); padding-right: 48px }
 .viaje label { align-self: center; padding-left: 16px; color: var(--suave); font-size: 15px }
 .viaje select { background: none; width: 100%; font-weight: 600; padding: 0 8px; border-radius: 0; appearance: none; text-overflow: ellipsis }
@@ -229,17 +230,11 @@ dialog select { background: var(--tarjeta) }
 .acciones + .acciones { margin-top: 10px }
 
 /* Ingreso */
-#ingreso { background: radial-gradient(120% 70% at 50% 0, #5b84ff, transparent 70%), linear-gradient(180deg, #3358ea, #14247f); color: #fff; width: 100vw; height: 100dvh; max-width: none; max-height: none; border-radius: 0; padding: 24px 24px calc(20px + env(safe-area-inset-bottom, 0px)); overflow-y: auto }
+#ingreso { background: light-dark(#fff, #000); width: 100vw; height: 100dvh; max-width: none; max-height: none; border-radius: 0; padding: 24px 24px calc(20px + env(safe-area-inset-bottom, 0px)); overflow-y: auto }
 #ingreso:focus { outline: 0 }
 #ingreso[open] { display: grid; grid-template-rows: 1fr auto; justify-items: center }
 .bienvenida { align-self: center; text-align: center; padding: 20px 0 }
-.bienvenida img { border-radius: 23px; box-shadow: 0 0 0 1px #ffffff40, 0 14px 40px #0a155966 }
-#ingreso :is(.firma, .nota, label) { color: #e3e9ff }
-#ingreso .fuerte { background: #fff; color: #1f3bbd }
-#ingreso .plano { background: #ffffff26; color: #fff }
-#ingreso input { background: #fff; color: #1c1c1e }
-#ingreso input::placeholder { color: #68686e }
-#ingreso :focus-visible { outline-color: #fff }
+.bienvenida img { border-radius: 23px; box-shadow: 0 12px 34px #2344cc59 }
 #ingreso h2 { font-size: 50px; letter-spacing: -.02em; margin: 20px 0 0; line-height: 1.05 }
 .bienvenida .firma { font-size: 17px; margin-top: 4px }
 .lema { font-size: 20px; margin-top: 22px }
@@ -247,7 +242,7 @@ dialog select { background: var(--tarjeta) }
 .roles form { display: grid; gap: 10px; margin-bottom: 8px }
 .roles label { margin: 4px 2px 0 }
 .roles .nota { text-align: center }
-.aviso-ingreso { background: #ffffff26; border-radius: 14px; padding: 12px 16px; font-size: 15px }
+.aviso-ingreso { background: var(--campo); border-radius: 14px; padding: 12px 16px; font-size: 15px }
 
 /* Chofer */
 .chofer { height: auto }

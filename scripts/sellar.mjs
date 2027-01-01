@@ -8,12 +8,12 @@ const [carpeta, version] = process.argv.slice(2);
 if (!carpeta || !/^[\w.-]+$/.test(version ?? '')) throw new Error('Uso: node scripts/sellar.mjs CARPETA VERSION');
 const v = `?v=${version}`;
 for (const f of await readdir(carpeta, { recursive: true })) {
-  if (!/\.(js|html)$/.test(f) || f.startsWith('vendor')) continue;
+  if (!/\.(js|html)$|^manifest\.json$/.test(f) || f.startsWith('vendor')) continue;
   const archivo = join(carpeta, f), antes = await readFile(archivo, 'utf8');
   const despues = antes
     .replace(/(from '\.{1,2}\/[\w/-]+\.js)'/g, `$1${v}'`)
     .replace(/fetch\('(datos\/[\w-]+\.json)'\)/g, `fetch('$1${v}')`)
-    .replace(/((?:src|href)="(?:vendor\/)?[\w-]+\.(?:js|css))"/g, `$1${v}"`)
+    .replace(/((?:src|href)(?:=|": )"(?:vendor\/)?[\w-]+\.(?:js|css|svg|png|json))"/g, `$1${v}"`)
     .replace(/const CAJA = '[^']*'/, `const CAJA = 'mibus-${version}'`);
   if (despues !== antes) { await writeFile(archivo, despues); console.log('sellado', f); }
 }
