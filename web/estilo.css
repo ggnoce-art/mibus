@@ -137,6 +137,7 @@ h1 { font-size: 24px; font-weight: 700 }
 .viaje { flex: none; position: relative; margin: 2px var(--orilla) 12px; background: var(--tarjeta); border-radius: 14px; display: grid; padding-right: 48px }
 .viaje .campo { background: none; border-radius: 14px; display: grid; grid-template-columns: 76px minmax(0, 1fr); align-items: center; text-align: left; padding: 0 0 0 16px }
 .viaje .campo b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.viaje .campo b::after { content: ''; display: inline-block; width: 7px; height: 7px; margin: 0 0 3px 9px; border: solid var(--accion); border-width: 0 2px 2px 0; rotate: 45deg }
 .viaje .campo + .campo::before { content: ''; position: absolute; left: 92px; right: 48px; top: 50%; border-top: 1px solid var(--raya) }
 option, optgroup { background: var(--tarjeta); color: var(--tinta) }
 #invertir { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 44px; background: none; display: grid; place-items: center; padding: 0 }
@@ -168,6 +169,11 @@ option, optgroup { background: var(--tarjeta); color: var(--tinta) }
 .antes { margin: -6px 2px 12px }
 .abrir { margin-top: 12px; color: var(--accion); background: var(--tarjeta) }
 
+#terminales { margin-bottom: 8px }
+#terminales button::before { display: none }
+#terminales button[aria-pressed=true] { background: var(--accion); color: light-dark(#fff, #1c1c1e) }
+.opcion-lugar small { display: block; font-size: 14px; font-weight: 400; color: var(--suave) }
+
 /* Elegir un paradero */
 .ubicarme { width: 100%; margin-bottom: 14px; display: flex; align-items: center; justify-content: center; gap: 9px; background: var(--tarjeta); color: var(--accion); font-weight: 600 }
 .ubicarme svg { width: 19px; fill: currentColor }
@@ -177,7 +183,7 @@ option, optgroup { background: var(--tarjeta); color: var(--tinta) }
 .yo { position: absolute; width: 20px; height: 20px; margin: -10px; border-radius: 50%; background: #0a84ff; border: 3px solid #fff; box-shadow: 0 1px 6px #00000066 }
 .leaflet-container .m-yo { stroke: none; fill: #0a84ff; fill-opacity: .14 }
 .eligiendo .controles { display: none }
-.medio.eligiendo .leaflet-marker-icon:has(.ciudad.menor) { display: none } /* los paraderos chicos aparecen al acercarse */
+.medio:is(.eligiendo, .tocable) .leaflet-marker-icon:has(.ciudad.menor) { display: none } /* los paraderos chicos aparecen al acercarse */
 .leaflet-container.medio.eligiendo .m-ruta { stroke-width: 3px; stroke: light-dark(#a9a9b0, #6a6a70) }
 .leaflet-container.medio.eligiendo .m-borde { opacity: 0 }
 .elegir { flex: 1; overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; padding: 0 var(--orilla) calc(28px + env(safe-area-inset-bottom, 0px)) }
@@ -193,7 +199,8 @@ option, optgroup { background: var(--tarjeta); color: var(--tinta) }
 .numeros { flex: none; display: flex; gap: 4px; font-size: 14px; color: var(--suave) }
 .numero { font-style: normal; font-weight: 700; font-size: 13px; color: #fff; background: var(--bus); border-radius: 6px; min-width: 24px; padding: 2px 5px; text-align: center }
 .eligiendo .bus, .eligiendo .rombo { display: none }
-.eligiendo .ciudad { cursor: pointer }
+.eligiendo .ciudad, .tocable .ciudad { cursor: pointer }
+.tocable .ciudad:not(.principal, .de-terminal)::before { width: 11px; height: 11px; margin: -1px; border: 3px solid var(--accion); background: #fff }
 .eligiendo .ciudad:not(.de-terminal)::before { width: 16px; height: 16px; margin: -2px 0 -2px -4px; border: 4px solid var(--accion); background: #fff }
 .terminal { flex: none; display: grid; place-items: center; width: 26px; height: 26px; margin-left: -8px; border-radius: 8px; background: var(--rey); box-shadow: 0 0 0 2px #fff, 0 2px 6px #0000004d }
 .terminal svg { width: 16px; fill: #fff }
