@@ -1,0 +1,24 @@
+name: Lugares (temporal)
+on: push
+jobs:
+  x:
+    runs-on: ubuntu-latest
+    steps:
+      - run: sudo apt-get -qq update && sudo apt-get -qq install -y osmium-tool >/dev/null
+      - run: curl -sSfL -o c.pbf https://download.geofabrik.de/south-america/chile-latest.osm.pbf && osmium extract -b -72.45,-36.70,-71.20,-36.08 c.pbf -o z.pbf
+      - run: |
+          osmium tags-filter z.pbf nwr/name -o f.pbf
+          osmium export f.pbf -f geojsonseq -x print_record_separator=false -o f.json
+          python3 - <<'P'
+          import json
+          def pts(c):
+            return [c] if isinstance(c[0],(int,float)) else [q for x in c for q in pts(x)]
+          s=set()
+          for l in open('f.json'):
+            j=json.loads(l);p=j['properties'];n=p.get('name')
+            if not n: continue
+            t=next((f'{k}={p[k]}' for k in('place','amenity','highway','waterway','natural','railway','boundary','landuse') if k in p),'?')
+            q=pts(j['geometry']['coordinates']);lo=[x[0] for x in q];la=[x[1] for x in q]
+            s.add(f'LUG|{t}|{n}|{sum(la)/len(la):.5f}|{sum(lo)/len(lo):.5f}|{len(q)}')
+          print('\n'.join(sorted(s)))
+          P
