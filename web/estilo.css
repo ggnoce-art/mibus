@@ -60,7 +60,7 @@ small { display: block; font-size: 15px; color: var(--suave) }
 .grupo button[aria-pressed=true] { background: light-dark(#fff, #636366); font-weight: 600; box-shadow: 0 1px 4px #00000024 }
 
 /* Logo: la i sin punto (ı) lleva una estrella */
-.logo { white-space: nowrap; letter-spacing: -.03em; display: inline-block; background: linear-gradient(180deg, light-dark(#4a74ff, #9db4ff), light-dark(#1a2fa8, #4f78ff)); -webkit-background-clip: text; background-clip: text; color: transparent }
+.logo { white-space: nowrap; letter-spacing: -.03em; color: light-dark(#1c1c1e, #ffffff) }
 .logo .i { position: relative }
 .logo svg { position: absolute; left: 50%; top: .07em; width: .33em; height: .33em; transform: translateX(-50%); fill: var(--estrella) }
 .firma { color: var(--suave); font-size: 15px; white-space: nowrap }
