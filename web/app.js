@@ -1,7 +1,7 @@
 /* global L */
 import { crearFuente } from './fuente.js';
 import { TIPOS_AVISO } from './motor/central.js';
-import { proyectar, puntoEnKm } from './motor/geo.js';
+import { distanciaKm, proyectar, puntoEnKm } from './motor/geo.js';
 import { armarRecorrido, colorDe, horaChile, minutosHasta, proximasSalidas, ubicar } from './motor/red.js';
 
 const TESELAS = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'; // si no cargan, queda el mapa esquemático
@@ -45,7 +45,6 @@ let origen = !CENTRAL && esLugar(guardado('mibus-paradero')) ? guardado('mibus-p
 let destino = !CENTRAL && esLugar(guardado('mibus-destino')) ? guardado('mibus-destino') : '';
 let seccion = 'ver', vista = { tipo: 'lista' }, siguiendo = true, soloLinea = null, compartiendo = null, armadosDe = '', eligiendo = null; // eligiendo: 'origen' | 'destino' en el mapa
 // Lo que la persona va abriendo: una línea, más buses, los horarios. Parte todo cerrado.
-const POCOS = 4;
 let linea = null, verTodos = false, verHorarios = false, mostrados = null;
 const cerrarFiltros = () => { linea = null; verTodos = verHorarios = false; };
 
@@ -70,14 +69,40 @@ const localidades = Object.entries(loc).map(([id, p]) => {
   return { id, m };
 });
 // De cerca se ve cada terminal. De lejos, San Carlos los representa a todos.
-for (const t of CENTRAL ? [] : red.terminales ?? []) if (t.lat) L.marker([t.lat, t.lon], { keyboard: false, zIndexOffset: -1500, title: `Terminal ${t.nombre}, ${t.direccion}`, icon: L.divIcon({ className: '', html: `<span class="ciudad de-terminal"><i class="terminal">${BUS}</i>Terminal ${esc(t.nombre)}</span>`, iconSize: null, iconAnchor: [12, 12] }) }).addTo(mapa).on('click', () => { if (!CENTRAL) elegirLugar(red.origen); });
+const terminales = (CENTRAL ? [] : red.terminales ?? []).filter((t) => t.lat).map((t) => ({ nombre: `Terminal ${t.nombre}`, m: L.marker([t.lat, t.lon], { keyboard: false, zIndexOffset: -1500, title: `Terminal ${t.nombre}, ${t.direccion}`, icon: L.divIcon({ className: '', html: `<span class="ciudad de-terminal"><i class="terminal">${BUS}</i>Terminal ${esc(t.nombre)}</span>`, iconSize: null, iconAnchor: [12, 12] }) }).addTo(mapa).on('click', () => { if (!CENTRAL) elegirLugar(red.origen); }) }));
 const pines = L.layerGroup().addTo(mapa);
+const LEJOS = 11.5; // más lejos que esto, al elegir, se ven solo los destinos principales
+const medidor = document.createElement('canvas').getContext('2d'), anchos = new Map();
+const anchoTexto = (t, grande) => { const k = `${grande} ${t}`; if (!anchos.has(k)) { medidor.font = `${grande ? '700 16px' : '500 13px'} ${getComputedStyle(document.body).fontFamily}`; anchos.set(k, medidor.measureText(t).width + 4); } return anchos.get(k); };
+/** Que los nombres no se pisen: va a la derecha del punto, si no cabe a la izquierda, y si no se oculta. */
+function acomodarNombres() {
+  const z = mapa.getZoom(), cerca = z >= 13, ocupado = [], puntos = [];
+  for (const { id, m } of localidades) {
+    const el = m.getElement();
+    if (!el || el.classList.contains('fuera-de-linea') || (eligiendo && z < LEJOS && loc[id].menor)) continue;
+    const p = mapa.project(m.getLatLng(), z), principal = id === red.origen;
+    const nivel = principal ? 0 : id === origen || id === destino ? 1 : loc[id].menor ? 3 : 2;
+    puntos.push({ el: el.firstElementChild, p, nivel, nombre: loc[id].nombre, r: eligiendo || principal ? 12 : 7, mudo: !principal && (z < 9.5 || (loc[id].menor && z < 11.5)) });
+  }
+  if (cerca && !CENTRAL) for (const { m, nombre } of terminales) puntos.push({ el: m.getElement().firstElementChild, p: mapa.project(m.getLatLng(), z), nivel: 2, nombre, r: 14 });
+  for (const q of puntos) ocupado.push({ de: q, x1: q.p.x - q.r, x2: q.p.x + q.r, y1: q.p.y - q.r, y2: q.p.y + q.r });
+  const libre = (c, de) => ocupado.every((o) => o.de === de || c.x1 > o.x2 || c.x2 < o.x1 || c.y1 > o.y2 || c.y2 < o.y1);
+  for (const q of puntos.sort((a, b) => a.nivel - b.nivel)) {
+    if (q.mudo) { q.el.classList.remove('izq', 'sin-nombre'); continue; }
+    const w = anchoTexto(q.nombre, q.nivel === 0), y = { y1: q.p.y - 9, y2: q.p.y + 9 }, s = q.r + 3;
+    const der = { x1: q.p.x + s, x2: q.p.x + s + w + 6, ...y }, izq = { x1: q.p.x - s - w - 6, x2: q.p.x - s, ...y };
+    const donde = libre(der, q) ? der : libre(izq, q) ? izq : q.nivel < 2 ? der : null;
+    q.el.classList.toggle('izq', donde === izq); q.el.classList.toggle('sin-nombre', !donde);
+    if (donde) ocupado.push(donde);
+  }
+}
 const nivelZoom = () => {
   const z = mapa.getZoom();
   $('mapa').classList.toggle('medio', z < 11.5);
   $('mapa').classList.toggle('muy-lejos', z < 9.5);
   $('mapa').classList.toggle('cerca', z >= 13);
   if (eligiendo) ayudar();
+  acomodarNombres();
 };
 mapa.on('zoomend', nivelZoom); nivelZoom();
 mapa.on('click', (ev) => { if (admin.creando) admin.agregarPunto({ lat: +ev.latlng.lat.toFixed(5), lon: +ev.latlng.lng.toFixed(5) }); else if (eligiendo) tocarMapa(ev.latlng); });
@@ -180,6 +205,17 @@ function tramoDe(r) {
   return { a: a.km, b: b?.km, sentido: b ? Math.sign(b.km - a.km) : 0 };
 }
 
+/** Punta en el borde del bus que muestra hacia dónde va. */
+function flecha(r, u) {
+  if (!u.sentido || u.fuera || u.km == null) return '';
+  const [a, o] = puntoEnKm(r.linea, Math.max(0, u.km - 0.12 * u.sentido)), [b, p] = puntoEnKm(r.linea, Math.min(r.linea.largo, Math.max(0, u.km + 0.12 * u.sentido)));
+  const x = (p - o) * Math.cos(a * Math.PI / 180), y = b - a;
+  if (!x && !y) return '';
+  const giro = Math.round(Math.atan2(x, y) * 180 / Math.PI / 15) * 15, g = giro * Math.PI / 180, dx = Math.sin(g), dy = -Math.cos(g); // de 15 en 15 grados
+  const t = Math.min(2 / Math.abs(dx || 1e-9), 1 / Math.abs(dy || 1e-9)); // el bus mide el doble de ancho que de alto
+  return `<i class="flecha" style="left:${Math.round(50 + dx * t * 25)}%;top:${Math.round(50 + dy * t * 50)}%;--giro:${giro}deg"></i>`;
+}
+
 function mover() { // corre varias veces por segundo
   const ahora = fuente.ahora();
   ubicados = [];
@@ -193,7 +229,7 @@ function mover() { // corre varias veces por segundo
     if (seccion === 'ver' && vista.tipo === 'lista' && mostrados && !mostrados.has(b.id)) continue; // en el mapa, los mismos de la lista
     vistos.add(b.id);
     const elegido = vista.tipo === 'bus' && vista.id === b.id;
-    const html = `<span style="--bus:${esc(color(b, r))}" class="bus ${u.nivel} ${elegido ? 'elegido' : ''}">${BUS}<b>${esc(r.numero)}</b></span>`;
+    const html = `<span style="--bus:${esc(color(b, r))}" class="bus ${u.nivel} ${elegido ? 'elegido' : ''}">${BUS}<b>${esc(r.numero)}</b>${flecha(r, u)}</span>`;
     let x = marcas.get(b.id);
     if (!x) {
       const m = L.marker([u.lat, u.lon], { title: `Línea ${r.numero}, ${r.nombre}`, alt: `Línea ${r.numero}, ${r.nombre}`, icon: icono(html), keyboard: false }).addTo(mapa)
@@ -250,12 +286,18 @@ const DIAS = { Mon: 'el lunes', Tue: 'el martes', Wed: 'el miércoles', Thu: 'el
 
 /* ---------- Panel ---------- */
 
-function filaBus({ b, r, u, falta }) {
-  const oc = b.ocupacion?.valor, meta = punta(r, u), llega = meta === (u.sentido === -1 ? r.paradas[0] : r.paradas.at(-1)).nombre && paradaEn(r, origen)?.nombre === meta;
-  return `<li><button type="button" class="fila" id="v-${esc(b.id)}" data-bus="${esc(b.id)}">
-    ${figura(b)}<span class="detalle"><b>${llega ? `Viene de ${esc((u.sentido === -1 ? r.paradas.at(-1) : r.paradas[0]).nombre)}` : `A ${esc(meta)}`}</b>
+/** Hacia San Carlos, desde San Carlos o, si no se sabe, el resto. */
+const rumbo = ({ r, u }) => (r.paradas[0].loc !== red.origen || !u.sentido ? 'otros' : u.sentido === -1 ? 'hacia' : 'desde');
+const GRUPOS = (enTerminal) => (enTerminal ? [['desde', 'Salen de San Carlos'], ['hacia', 'Van llegando'], ['otros', 'Otros buses']] : [['hacia', 'Hacia San Carlos'], ['desde', 'Desde San Carlos'], ['otros', 'Otros buses']]);
+const reloj7 = (m) => (m == null ? '' : m < 1 ? '<b class="ya">Ahora</b>' : m < 60 ? `<b>${Math.round(m)}</b> min` : `<b>${Math.floor(m / 60)}</b> h <b>${Math.round(m % 60)}</b>`);
+
+function filaBus(x, i) {
+  const { b, r, u, falta } = x, oc = b.ocupacion?.valor;
+  const hacia = rumbo(x) === 'hacia' && !destino;
+  return `<li><button type="button" class="fila ${i === 0 && falta != null ? 'primera' : ''}" id="v-${esc(b.id)}" data-bus="${esc(b.id)}">
+    ${figura(b)}<span class="detalle"><b>${hacia ? `Viene de ${esc(r.paradas.at(-1).nombre)}` : `A ${esc(punta(r, u))}`}</b>
     <small>${esc(donde(r, u))}${oc ? `. ${oc === 'lleno' ? 'Viene lleno' : 'Quedan asientos'}` : ''}</small>${b.prueba ? '' : senalHtml(b, u)}</span>
-    <span class="hora">${falta == null ? '' : enMin(falta)}</span></button></li>`;
+    <span class="hora">${reloj7(falta)}</span></button></li>`;
 }
 
 function salidasHtml(ahora) {
@@ -294,15 +336,18 @@ function pintarLista(ahora) {
     return falta == null ? [] : [{ ...x, falta }];
   }).sort((a, b) => a.falta - b.falta);
   const prueba = estado.recorridos.find((r) => `r:${r.id}` === destino);
-  const titulo = prueba ? prueba.nombre : destino ? `Hacia ${lugar(destino).nombre}` : origen === red.origen ? 'Próximos buses' : 'Vienen de camino';
-  const hay = [...recorridos.values()].some((r) => tramoDe(r));
+  const hay = [...recorridos.values()].some((r) => tramoDe(r)), enTerminal = origen === red.origen;
   const sinRumbo = pasaron.filter((x) => !x.b.prueba && !x.u.sentido); // un bus real recién conectado: todavía no se sabe para dónde va
-  const lista = prueba ? pasaron : [...(vienen.length ? vienen : vuelven), ...sinRumbo], visibles = verTodos ? lista : lista.slice(0, POCOS);
-  mostrados = new Set([...visibles, ...ubicados.filter((x) => !x.b.prueba && tramoDe(x.r))].map((x) => x.b.id)); // los reales se ven siempre
-  return `${filtros()}<h2>${esc(titulo)}</h2>
-    ${!vienen.length && vuelven.length ? `<p class="nota antes">Ninguno va llegando en ese sentido. Estos vienen de vuelta a ${esc(nombreO)} y salen de nuevo.</p>` : ''}
-    ${visibles.length ? `<ol>${visibles.map(filaBus).join('')}</ol>` : `<p class="nota">${prueba ? 'Este recorrido no tiene buses.' : hay ? 'Ningún bus con señal viene hacia acá en este momento.' : `No hay un recorrido directo cargado. Prueba con un transbordo en ${esc(loc[red.origen].nombre)}.`}</p>`}
-    ${lista.length > POCOS ? `<button type="button" class="plano ancho abrir" id="mas" data-mas>${verTodos ? 'Ver menos' : `Ver ${lista.length - POCOS} más`}</button>` : ''}
+  const lista = prueba ? pasaron : [...(vienen.length ? vienen : vuelven), ...sinRumbo];
+  const grupos = prueba ? [[prueba.nombre, lista]] : destino ? [[`Hacia ${lugar(destino).nombre}`, lista]]
+    : GRUPOS(enTerminal).map(([id, nombre]) => [nombre, lista.filter((x) => rumbo(x) === id)]).filter(([, l]) => l.length);
+  const tope = grupos.length > 1 ? 2 : 4, visibles = grupos.map(([n, l]) => [n, verTodos ? l : l.slice(0, tope)]);
+  const quedan = lista.length - visibles.reduce((n, [, l]) => n + l.length, 0);
+  mostrados = new Set([...visibles.flatMap(([, l]) => l), ...ubicados.filter((x) => !x.b.prueba && tramoDe(x.r))].map((x) => x.b.id)); // los reales se ven siempre
+  return `${filtros()}${!vienen.length && vuelven.length ? `<p class="nota antes">Ninguno va llegando en ese sentido. Estos vienen de vuelta a ${esc(nombreO)} y salen de nuevo.</p>` : ''}
+    ${visibles.map(([nombre, l]) => `<h2>${esc(nombre)}</h2>${l.length ? `<ol>${l.map(filaBus).join('')}</ol>` : ''}`).join('') || '<h2>Próximos buses</h2>'}
+    ${lista.length ? '' : `<p class="nota">${prueba ? 'Este recorrido no tiene buses.' : hay ? 'Ningún bus con señal viene hacia acá en este momento.' : `No hay un recorrido directo cargado. Prueba con un transbordo en ${esc(loc[red.origen].nombre)}.`}</p>`}
+    ${quedan || verTodos ? `<button type="button" class="plano ancho abrir" id="mas" data-mas>${verTodos ? 'Ver menos' : `Ver ${quedan} más`}</button>` : ''}
     ${salidasHtml(ahora)}`;
 }
 /** Botones para quedarse con una sola línea de las que pasan por aquí. */
@@ -385,6 +430,7 @@ function marcarRutas() {
   resaltar(ids, r ? color(b || {}, r) : '');
   const suyas = ids && new Set([...ids].flatMap((id) => recorridos.get(id)?.paradas.map((p) => p.loc) ?? []));
   for (const { id, m } of localidades) m.getElement()?.classList.toggle('fuera-de-linea', !!suyas && !suyas.has(id) && id !== origen && id !== destino);
+  acomodarNombres();
 }
 function botonSeguir() {
   if (!CENTRAL) { $('viaje').hidden = vista.tipo !== 'lista' || !!eligiendo; $('cuerpo').hidden = !!eligiendo; $('elegir').hidden = !eligiendo; }
@@ -547,6 +593,7 @@ function abrirElegir(campo) {
   eligiendo = campo; vista = { tipo: 'lista' }; soloLinea = null;
   const primera = !guardado('mibus-paradero');
   $('elegir-cerrar').hidden = primera;
+  $('cerca-de-mi').hidden = campo !== 'origen'; $('cercanos').hidden = true;
   $('elegir-titulo').textContent = campo === 'origen' ? '¿Dónde estás?' : '¿A dónde vas?';
   $('buscar').value = '';
   $('mapa').classList.add('eligiendo');
@@ -558,10 +605,10 @@ function abrirElegir(campo) {
   else { const c = lugar(origen); centrar(c.lat, c.lon, primera ? 10.5 : 12); }
   ayudar();
 }
-const LEJOS = 11.5; // más lejos que esto se ven solo los destinos principales
 const ayudar = () => { $('elegir-ayuda').textContent = mapa.getZoom() < LEJOS ? 'Toca tu zona en el mapa para acercarte.' : 'Toca tu paradero, o el punto del camino donde esperas.'; };
 function cerrarElegir() {
   eligiendo = null;
+  yo.clearLayers();
   $('mapa').classList.remove('eligiendo'); document.body.classList.remove('eligiendo');
   cinta();
   $('buscar').blur();
@@ -605,6 +652,28 @@ function tocarMapa(ll) {
   if (cerca && px(cerca.lat, cerca.lon) < 30) return elegirLugar(`@${cerca.lat.toFixed(5)},${cerca.lon.toFixed(5)}`);
   decir('Por ahí no pasa ningún recorrido. Toca un paradero o una línea.');
 }
+const metros = (km) => (km < 1 ? `${Math.max(10, Math.round(km * 100) * 10)} m` : `${km.toFixed(1).replace('.', ',')} km`);
+/** Busca el paradero o el punto del camino más cercano. La ubicación no sale del teléfono. */
+function cercaDeMi() {
+  const boton = $('cerca-de-mi'), fin = (txt) => { boton.disabled = false; $('cerca-texto').textContent = 'Cerca de mí'; if (txt) decir(txt); };
+  if (!navigator.geolocation) { fin('Este navegador no entrega la ubicación.'); return; }
+  boton.disabled = true; $('cerca-texto').textContent = 'Buscando…';
+  navigator.geolocation.getCurrentPosition(({ coords: { latitude: lat, longitude: lon, accuracy } }) => {
+    if (!eligiendo) { fin(); return; }
+    const parada = Object.entries(loc).map(([id, p]) => ({ id, nombre: p.nombre, lat: p.lat, lon: p.lon, d: distanciaKm([lat, lon], [p.lat, p.lon]) })).sort((a, b) => a.d - b.d)[0];
+    const camino = [...recorridos.values()].map((r) => { const q = proyectar(r.linea, lat, lon), [a, o] = puntoEnKm(r.linea, q.km); return { id: `@${a.toFixed(5)},${o.toFixed(5)}`, nombre: 'Punto del camino', lat: a, lon: o, d: q.lejos }; }).sort((a, b) => a.d - b.d)[0];
+    if (Math.min(parada.d, camino.d) > 20) { fin('Estás lejos de los recorridos de San Carlos. Elige tu paradero en el mapa.'); return; }
+    const opciones = [parada, ...(camino.d < parada.d - 0.15 ? [camino] : [])].sort((a, b) => a.d - b.d);
+    yo.clearLayers();
+    L.circle([lat, lon], { radius: Math.min(accuracy, 2000), className: 'm-yo', interactive: false }).addTo(yo);
+    L.marker([lat, lon], { interactive: false, keyboard: false, zIndexOffset: 2500, icon: L.divIcon({ className: '', html: '<span class="yo"></span>', iconSize: [0, 0] }) }).addTo(yo);
+    $('cercanos').hidden = false;
+    $('cercanos').innerHTML = opciones.map((x) => `<li><button type="button" class="opcion-lugar" data-lugar="${esc(x.id)}"><b>${esc(x.nombre)}</b><span class="numeros">a unos ${metros(x.d)}</span></button></li>`).join('');
+    ponerHoja('baja'); encuadrar([[lat, lon], ...opciones.map((x) => [x.lat, x.lon])]);
+    fin();
+  }, (e) => fin(e.code === 1 ? 'Falta el permiso de ubicación. También puedes tocar tu zona en el mapa.' : 'No pudimos encontrar tu ubicación. Toca tu zona en el mapa.'), { enableHighAccuracy: true, timeout: 12_000, maximumAge: 60_000 });
+}
+const yo = L.layerGroup().addTo(mapa);
 function ponerPines() {
   pines.clearLayers();
   for (const [id, clase] of [[origen, 'aca'], [destino, 'alla']]) {
@@ -643,7 +712,8 @@ if (!CENTRAL) {
   addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && eligiendo) cancelar(); });
   $('buscar').addEventListener('input', pintarOpciones);
   $('buscar').addEventListener('focus', () => ponerHoja('alta'));
-  $('opciones').addEventListener('click', (ev) => { const b = ev.target.closest('[data-lugar]'); if (b) elegirLugar(b.dataset.lugar); });
+  for (const l of ['opciones', 'cercanos']) $(l).addEventListener('click', (ev) => { const b = ev.target.closest('[data-lugar]'); if (b) elegirLugar(b.dataset.lugar); });
+  $('cerca-de-mi').addEventListener('click', cercaDeMi);
   $('invertir').addEventListener('click', () => { if (destino && !destino.startsWith('r:')) { [origen, destino] = [destino, origen]; cerrarFiltros(); cambiarViaje(); } });
 
   $('tipos-aviso').innerHTML = Object.entries(TIPOS_AVISO).map(([id, n], i) => `<label><input type="radio" name="tipo" value="${id}" ${i ? '' : 'checked'}>${rombo(id)}${n}</label>`).join('');

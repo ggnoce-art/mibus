@@ -85,6 +85,10 @@ small { display: block; font-size: 15px; color: var(--suave) }
 .ciudad { white-space: nowrap; font-size: 13px; font-weight: 500; color: var(--tinta); display: flex; align-items: center; gap: 10px; text-shadow: 0 0 3px var(--tierra), 0 0 3px var(--tierra), 0 0 4px var(--tierra) }
 .ciudad::before { content: ''; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--tarjeta); border: 2px solid var(--linea) }
 .ciudad.principal { font-size: 16px; font-weight: 700 }
+.ciudad.sin-nombre { font-size: 0 }
+.ciudad.izq { flex-direction: row-reverse; transform: translateX(calc(-100% + 10px)) }
+.eligiendo .ciudad.izq { transform: translateX(calc(-100% + 13px)) }
+.ciudad.de-terminal.izq { transform: translateX(calc(-100% + 24px)) }
 .fuera-de-linea { display: none !important }
 .muy-lejos .ciudad:not(.principal), .medio .ciudad.menor { font-size: 0 }
 
@@ -137,6 +141,22 @@ h1 { font-size: 24px; font-weight: 700 }
 option, optgroup { background: var(--tarjeta); color: var(--tinta) }
 #invertir { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 44px; background: none; display: grid; place-items: center; padding: 0 }
 
+/* El que llega primero de cada lado: los minutos mandan */
+.hora b { font-weight: 700 }
+.fila.primera { padding-block: 16px }
+.primera .hora { font-size: 17px; color: var(--accion) }
+.primera .hora b { font-size: 36px; letter-spacing: -.03em; line-height: 1 }
+.primera .hora .ya { font-size: 24px; letter-spacing: -.02em }
+.fila:not(.primera) .hora { color: var(--suave) }
+.fila:not(.primera) .hora b { font-weight: 600; color: var(--tinta) }
+#contenido > ol + h2 { margin-top: 24px }
+
+/* Hacia dónde va cada bus en el mapa */
+.flecha { position: absolute; width: 0; height: 0; transform: translate(-50%, -50%) rotate(var(--giro)) translateY(-5px); border: solid transparent; border-width: 0 8px 11px; border-bottom-color: #fff; filter: drop-shadow(0 1px 1px #0006) }
+.flecha::after { content: ''; position: absolute; left: -6px; top: 2.5px; border: solid transparent; border-width: 0 6px 9px; border-bottom-color: var(--bus) }
+.medio .bus:not(.elegido) .flecha { display: none }
+.elegido .flecha { scale: 1.35 }
+
 /* Filtros por línea */
 .filtros { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--orilla)) 16px; padding: 2px var(--orilla) }
 .filtros::-webkit-scrollbar { display: none }
@@ -149,6 +169,13 @@ option, optgroup { background: var(--tarjeta); color: var(--tinta) }
 .abrir { margin-top: 12px; color: var(--accion); background: var(--tarjeta) }
 
 /* Elegir un paradero */
+.ubicarme { width: 100%; margin-bottom: 14px; display: flex; align-items: center; justify-content: center; gap: 9px; background: var(--tarjeta); color: var(--accion); font-weight: 600 }
+.ubicarme svg { width: 19px; fill: currentColor }
+.ubicarme:disabled { opacity: .6 }
+#cercanos { margin-bottom: 14px }
+#cercanos li { padding: 0 }
+.yo { position: absolute; width: 20px; height: 20px; margin: -10px; border-radius: 50%; background: #0a84ff; border: 3px solid #fff; box-shadow: 0 1px 6px #00000066 }
+.leaflet-container .m-yo { stroke: none; fill: #0a84ff; fill-opacity: .14 }
 .eligiendo .controles { display: none }
 .medio.eligiendo .leaflet-marker-icon:has(.ciudad.menor) { display: none } /* los paraderos chicos aparecen al acercarse */
 .leaflet-container.medio.eligiendo .m-ruta { stroke-width: 3px; stroke: light-dark(#a9a9b0, #6a6a70) }
