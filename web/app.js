@@ -1,11 +1,11 @@
 /* global L */
-import { crearAdmin } from './admin.js';
 import { crearFuente } from './fuente.js';
 import { TIPOS_AVISO } from './motor/central.js';
 import { proyectar } from './motor/geo.js';
 import { armarRecorrido, colorDe, horaChile, minutosHasta, proximasSalidas, ubicar } from './motor/red.js';
 
 const TESELAS = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'; // si no cargan, queda el mapa esquemático
+const CENTRAL = document.body.dataset.modo === 'central'; // la misma app sirve a la página de pasajeros y a la Central
 const MIN = 60_000;
 const $ = (id) => document.getElementById(id);
 const esc = (x) => String(x).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -26,15 +26,15 @@ const color = (b, r) => b.color ?? (r ? colorDe(r) : '#1450c8');
 const figura = (b) => figuraLinea(recorridos.get(b.recorrido), b);
 const figuraLinea = (r, b = {}) => `<span class="bus suelto" style="--bus:${esc(color(b, r))}">${BUS}<b>${esc(r?.numero ?? '')}</b></span>`;
 
-const red = await (await fetch('datos/red.json')).json();
-const fuente = await crearFuente(red);
+const red = await (await fetch(new URL('datos/red.json', import.meta.url))).json();
+const fuente = await crearFuente(red, CENTRAL);
 const loc = red.localidades;
 const base = red.recorridos.map((r) => armarRecorrido(r, loc));
 
 let estado = { buses: [], recorridos: [], avisos: [], sim: { base: 0, desde: 0, factor: 1 } };
 let recorridos = new Map(base.map((r) => [r.id, r]));
-let origen = Object.hasOwn(loc, guardado('mibus-origen')) ? guardado('mibus-origen') : red.origen;
-let destino = Object.hasOwn(loc, guardado('mibus-destino')) ? guardado('mibus-destino') : '';
+let origen = !CENTRAL && Object.hasOwn(loc, guardado('mibus-origen')) ? guardado('mibus-origen') : red.origen;
+let destino = !CENTRAL && Object.hasOwn(loc, guardado('mibus-destino')) ? guardado('mibus-destino') : '';
 let seccion = 'ver', vista = { tipo: 'lista' }, siguiendo = true, soloLinea = null, compartiendo = null, armadosDe = '';
 
 /* ---------- Mapa ---------- */
@@ -53,7 +53,7 @@ const localidades = Object.entries(loc).map(([id, p]) => {
   const m = L.marker([p.lat, p.lon], { keyboard: false, zIndexOffset: -2000, icon: L.divIcon({ className: '', html: `<span class="ciudad ${id === red.origen ? 'principal' : MENORES.includes(id) ? 'menor' : ''}">${esc(p.nombre)}</span>`, iconSize: null, iconAnchor: [5, 10] }) }).addTo(mapa);
   m.on('click', () => {
     if (admin.creando) admin.agregarPunto({ lat: p.lat, lon: p.lon, nombre: p.nombre, loc: id });
-    else if (seccion === 'ver' && id !== origen) { destino = id; cambiarViaje(); }
+    else if (!CENTRAL && id !== origen) { destino = id; cambiarViaje(); }
   });
   return { id, m };
 });
@@ -128,6 +128,7 @@ function armar() {
     l.borde = borde;
     lineas.set(r.id, l);
   }
+  if (CENTRAL) return;
   const extra = [...recorridos.values()].filter((r) => r.prueba);
   $('destino').innerHTML = `<option value="">Cualquier destino</option>${opcionesLoc()}${extra.length ? `<optgroup label="Recorridos de prueba">${extra.map((r) => `<option value="r:${esc(r.id)}">${esc(r.nombre)}</option>`).join('')}</optgroup>` : ''}`;
   if (destino.startsWith('r:') && !recorridos.has(destino.slice(2))) destino = '';
@@ -336,10 +337,9 @@ function marcarRutas() {
   for (const { id, m } of localidades) m.getElement()?.classList.toggle('fuera-de-linea', !!suyas && !suyas.has(id));
 }
 function botonSeguir() {
-  $('viaje').hidden = seccion !== 'ver' || vista.tipo !== 'lista';
+  if (!CENTRAL) $('viaje').hidden = vista.tipo !== 'lista';
   const con = vista.tipo === 'bus' && seccion === 'ver';
   $('seguir').hidden = !con || siguiendo;
-  $('avisar').hidden = seccion !== 'ver';
 }
 function cinta() {
   const n = estado.buses.filter((b) => b.prueba).length;
@@ -363,7 +363,6 @@ function verBus(id) { if (seccion !== 'ver') irA('ver'); abrir({ tipo: 'bus', id
 function irA(s) {
   if (seccion === 'admin' && s !== 'admin') admin.salir();
   seccion = s; vista = { tipo: 'lista' }; soloLinea = null;
-  for (const b of document.querySelectorAll('[data-seccion]')) b.setAttribute('aria-pressed', String(b.dataset.seccion === s));
   mover(); marcarRutas(); botonSeguir();
   if (s === 'admin') pintarAdmin(); else pintar();
   $('cuerpo').scrollTop = 0;
@@ -390,9 +389,9 @@ async function enviar(accion, gracias) {
   catch (err) { pintarAdmin(); decir(err.message); return false; }
 }
 
-const admin = crearAdmin({ red, fuente, esc, recorridos: () => [...recorridos.values()], estado: () => estado, enviar, refrescar: pintarAdmin, decir, verBus, dibujo, figura, figuraLinea });
+const admin = !CENTRAL ? { creando: false, salir() {} } : (await import('./admin.js')).crearAdmin({ red, fuente, esc, recorridos: () => [...recorridos.values()], estado: () => estado, enviar, refrescar: pintarAdmin, decir, verBus, dibujo, figura, figuraLinea });
 
-/* ---------- Ingreso ---------- */
+/* ---------- Ingreso a la Central (solo con servidor: pide clave o código) ---------- */
 
 function mostrarIngreso() {
   for (const f of ['form-chofer', 'form-admin']) { $(f).hidden = true; $(f).reset(); }
@@ -400,27 +399,8 @@ function mostrarIngreso() {
   $('ingreso').showModal();
   $('ingreso').focus();
 }
-function entrar(rol) {
-  guardar('mibus-rol', rol);
-  document.body.dataset.rol = rol;
-  if ($('ingreso').open) $('ingreso').close();
-  irA(rol === 'admin' ? 'admin' : 'ver');
-}
-function salir() {
-  if (compartiendo) detener();
-  fuente.salir?.();
-  guardar('mibus-rol', '');
-  irA('ver');
-  mostrarIngreso();
-}
-const errorIngreso = (txt) => { $('error-ingreso').textContent = txt; $('error-ingreso').hidden = false; };
 function elegirRol(rol) {
   $('error-ingreso').hidden = true;
-  if (rol === 'pasajero') { entrar('pasajero'); return; }
-  if (fuente.demo) {
-    if (rol === 'admin') { entrar('admin'); decir('En la demo no se pide clave. Lo que hagas queda solo en este navegador.'); } else errorIngreso('El ingreso de choferes funciona cuando MiBus está en un servidor. En esta demo los buses son de prueba.');
-    return;
-  }
   $('form-chofer').hidden = rol !== 'chofer';
   $('form-admin').hidden = rol !== 'admin';
   $(rol === 'chofer' ? 'codigo-chofer' : 'clave-ingreso').focus();
@@ -463,51 +443,60 @@ $('contenido').addEventListener('click', (ev) => {
   const id = vista.id;
   if (d.bus) abrir({ tipo: 'bus', id: d.bus });
   else if (d.aviso) abrir({ tipo: 'aviso', id: d.aviso });
-  else if ('volver' in d) { vista = { tipo: 'lista' }; cambiarViaje(); }
+  else if ('volver' in d) { if (CENTRAL) irA('admin'); else { vista = { tipo: 'lista' }; cambiarViaje(); } }
   else if ('abordo' in d) subir(id);
   else if (d.ocupacion) enviar(() => fuente.ocupacion({ bus: id, valor: d.ocupacion }), 'Gracias, ya lo ven los demás.');
   else if (d.voto) enviar(() => fuente.votar(id, d.voto === '1'), 'Gracias por confirmar.');
 });
 $('contenido').addEventListener('submit', (ev) => { ev.preventDefault(); admin.guardar(ev.target); });
 $('contenido').addEventListener('input', (ev) => { if (seccion === 'admin' && admin.escribir(ev.target)) pintarAdmin(); });
-document.querySelector('nav').addEventListener('click', (ev) => { const s = ev.target.dataset.seccion; if (s) irA(s); });
-$('salir').addEventListener('click', salir);
-$('ingreso').addEventListener('click', (ev) => { const b = ev.target.closest('[data-rol]'); if (b) elegirRol(b.dataset.rol); });
-$('ingreso').addEventListener('cancel', (ev) => { ev.preventDefault(); entrar('pasajero'); });
-$('form-chofer').addEventListener('submit', (ev) => { ev.preventDefault(); location.href = `chofer.html#${encodeURIComponent($('codigo-chofer').value.trim())}`; });
-$('form-admin').addEventListener('submit', async (ev) => {
-  ev.preventDefault();
-  try { await fuente.entrar($('clave-ingreso').value); $('clave-ingreso').value = ''; await actualizar(); entrar('admin'); }
-  catch (err) { errorIngreso(err.message); }
-});
+if (CENTRAL) {
+  $('salir').addEventListener('click', () => { fuente.salir(); irA('admin'); mostrarIngreso(); });
+  $('ingreso').addEventListener('click', (ev) => { const b = ev.target.closest('[data-rol]'); if (b) elegirRol(b.dataset.rol); });
+  $('ingreso').addEventListener('cancel', (ev) => ev.preventDefault());
+  $('form-chofer').addEventListener('submit', (ev) => { ev.preventDefault(); location.href = `chofer.html#${encodeURIComponent($('codigo-chofer').value.trim())}`; });
+  $('form-admin').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    try { await fuente.entrar($('clave-ingreso').value); $('clave-ingreso').value = ''; await actualizar(); $('ingreso').close(); irA('admin'); }
+    catch (err) { $('error-ingreso').textContent = err.message; $('error-ingreso').hidden = false; }
+  });
+} else {
+  const entrar = () => { guardar('mibus-entro', '1'); $('ingreso').close(); };
+  $('entrar').addEventListener('click', entrar);
+  $('ingreso').addEventListener('cancel', (ev) => { ev.preventDefault(); entrar(); });
+}
 $('detener').addEventListener('click', () => detener('Dejaste de compartir tu ubicación.'));
 $('seguir').addEventListener('click', () => { siguiendo = true; botonSeguir(); mover(); });
 
 function opcionesLoc() { return Object.entries(loc).sort((a, b) => a[1].nombre.localeCompare(b[1].nombre, 'es')).map(([id, p]) => `<option value="${esc(id)}">${esc(p.nombre)}</option>`).join(''); }
 $('leyenda').innerHTML = LEYENDA.map(([c, t]) => `<li class="${c}">${c === 'l-bus' ? `<span class="bus">${BUS}</span>` : '<i></i>'}${t}</li>`).join('');
-$('origen').innerHTML = $('lugar').innerHTML = opcionesLoc();
 function cambiarViaje() {
   if (origen === destino) destino = '';
-  $('origen').value = origen; $('destino').value = destino;
-  guardar('mibus-origen', origen); guardar('mibus-destino', destino);
+  if (!CENTRAL) {
+    $('origen').value = origen; $('destino').value = destino;
+    guardar('mibus-origen', origen); guardar('mibus-destino', destino);
+  }
   vista = { tipo: 'lista' };
   const ids = lineasVisibles(), rs = ids ? [...recorridos.values()].filter((r) => ids.has(r.id)) : [];
   encuadrar(rs.length ? rs.flatMap((r) => r.linea.puntos) : ['chillan', 'torrecillas', 'san-gregorio', 'san-fabian'].map((k) => [loc[k].lat, loc[k].lon]));
   mover(); marcarRutas(); botonSeguir(); pintar();
 }
-$('origen').addEventListener('change', (e) => { origen = e.target.value; cambiarViaje(); });
-$('destino').addEventListener('change', (e) => { destino = e.target.value; cambiarViaje(); });
-$('invertir').addEventListener('click', () => { if (destino && !destino.startsWith('r:')) { [origen, destino] = [destino, origen]; cambiarViaje(); } });
+if (!CENTRAL) {
+  $('origen').innerHTML = $('lugar').innerHTML = opcionesLoc();
+  $('origen').addEventListener('change', (e) => { origen = e.target.value; cambiarViaje(); });
+  $('destino').addEventListener('change', (e) => { destino = e.target.value; cambiarViaje(); });
+  $('invertir').addEventListener('click', () => { if (destino && !destino.startsWith('r:')) { [origen, destino] = [destino, origen]; cambiarViaje(); } });
 
-$('tipos-aviso').innerHTML = Object.entries(TIPOS_AVISO).map(([id, n], i) => `<label><input type="radio" name="tipo" value="${id}" ${i ? '' : 'checked'}>${rombo(id)}${n}</label>`).join('');
-$('avisar').addEventListener('click', () => { $('lugar').value = origen; $('dialogo-aviso').showModal(); });
-$('cancelar-aviso').addEventListener('click', () => $('dialogo-aviso').close());
-$('form-aviso').addEventListener('submit', (ev) => {
-  ev.preventDefault();
-  const tipo = new FormData(ev.target).get('tipo'), p = loc[$('lugar').value];
-  $('dialogo-aviso').close();
-  enviar(() => fuente.avisar({ tipo, lat: p.lat, lon: p.lon }), 'Aviso publicado. Gracias.');
-});
+  $('tipos-aviso').innerHTML = Object.entries(TIPOS_AVISO).map(([id, n], i) => `<label><input type="radio" name="tipo" value="${id}" ${i ? '' : 'checked'}>${rombo(id)}${n}</label>`).join('');
+  $('avisar').addEventListener('click', () => { $('lugar').value = origen; $('dialogo-aviso').showModal(); });
+  $('cancelar-aviso').addEventListener('click', () => $('dialogo-aviso').close());
+  $('form-aviso').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const tipo = new FormData(ev.target).get('tipo'), p = loc[$('lugar').value];
+    $('dialogo-aviso').close();
+    enviar(() => fuente.avisar({ tipo, lat: p.lat, lon: p.lon }), 'Aviso publicado. Gracias.');
+  });
+}
 
 /* Panel deslizable: se arrastra desde arriba, o se toca la barra. */
 let arrastre = null;
@@ -544,17 +533,20 @@ $('asa').addEventListener('click', (ev) => {
 });
 addEventListener('resize', () => ponerHoja(panel.dataset.hoja));
 const cerrarLeyenda = () => { $('leyenda').hidden = true; $('info').setAttribute('aria-expanded', 'false'); };
-for (const el of [$('mapa'), panel, $('avisar')]) el.addEventListener('pointerdown', cerrarLeyenda);
+for (const el of [$('mapa'), panel]) el.addEventListener('pointerdown', cerrarLeyenda);
 $('info').addEventListener('click', () => { const abrir = $('leyenda').hidden; $('leyenda').hidden = !abrir; $('info').setAttribute('aria-expanded', String(abrir)); });
 ponerHoja('media');
 
 new ResizeObserver(() => mapa.invalidateSize()).observe($('mapa'));
-irA('ver');
+irA(CENTRAL ? 'admin' : 'ver');
 await actualizar();
 cambiarViaje();
-const rol = guardado('mibus-rol');
-if (rol === 'pasajero' || (rol === 'admin' && fuente.esAdmin)) entrar(rol); else mostrarIngreso();
+if (CENTRAL) {
+  pintarAdmin();
+  $('salir').hidden = fuente.demo;
+  if (!fuente.esAdmin) mostrarIngreso();
+} else if (!guardado('mibus-entro')) { $('ingreso').showModal(); $('ingreso').focus(); }
 requestAnimationFrame(cuadro);
 setInterval(actualizar, fuente.demo ? 30_000 : 5_000);
 setInterval(pintar, 2_000);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register(new URL('sw.js', import.meta.url)).catch(() => {});

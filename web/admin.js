@@ -3,19 +3,13 @@ import { FACTORES } from './motor/central.js';
 import { colorDe, salidasDelDia } from './motor/red.js';
 
 export function crearAdmin({ red, fuente, esc, recorridos, estado, enviar, refrescar, decir, verBus, dibujo, figura, figuraLinea }) {
-  let pestana = 'buses', editando = null, colorPropio = false, filtro = '', confirmar = null;
+  let pestana = 'buses', pidiendoLlave = false, publicando = false, editando = null, colorPropio = false, filtro = '', confirmar = null;
   let nuevo = null; // recorrido en creación: { nombre, puntos, trazo }
   const orden = (a, b) => a.numero.localeCompare(b.numero, 'es', { numeric: true });
   const opciones = (elegido) => recorridos().map((r) => `<option value="${esc(r.id)}" ${r.id === elegido ? 'selected' : ''}>${esc(r.numero)}. ${esc(r.nombre)}${r.prueba ? ' (de prueba)' : ''}</option>`).join('');
 
   /** Los borrados piden un segundo toque sobre el mismo botón. */
   const borrar = (clave, txt, seguro) => `<button type="button" class="plano ${confirmar === clave ? 'peligro' : ''}" id="b-${esc(clave)}" data-borrar="${esc(clave)}">${confirmar === clave ? seguro : txt}</button>`;
-
-  function clave() {
-    return `<h2>Administrar</h2><form id="form-clave" class="ficha"><label for="clave">Clave de administración</label>
-      <input id="clave" type="password" autocomplete="current-password" required><button class="fuerte">Entrar</button></form>
-      <p class="nota">Aparece en la consola al iniciar el servidor, o es la que definiste en CLAVE_ADMIN.</p>`;
-  }
 
   const colorRec = (id) => { const r = recorridos().find((x) => x.id === id); return r ? colorDe(r) : '#1450c8'; };
 
@@ -52,10 +46,10 @@ export function crearAdmin({ red, fuente, esc, recorridos, estado, enviar, refre
       </div>
       <label for="filtro" class="solo-lector">Buscar bus</label><input id="filtro" type="search" placeholder="Buscar" value="${esc(filtro)}">
       <ul class="lista" id="lista-buses">${ver.slice(0, 60).map((b) => `<li>${figura(b)}<div><b>Bus ${esc(b.numero)}</b> ${esc(nombre[b.recorrido] ?? '')}<small>${esc([b.empresa, b.patente].filter(Boolean).join(', '))}${b.prueba && b.empresa !== 'Bus de prueba' ? ', de prueba' : ''}</small>
-        ${b.prueba ? '' : `<small>Código del chofer: <code>${esc(b.codigo)}</code>${fuente.demo ? '' : `. <a href="chofer.html#${esc(b.codigo)}" target="_blank" rel="noopener">Abrir para el chofer</a>`}</small>`}</div>
+        ${b.prueba || fuente.demo ? '' : `<small>Código del chofer: <code>${esc(b.codigo)}</code>${`. <a href="chofer.html#${esc(b.codigo)}" target="_blank" rel="noopener">Abrir para el chofer</a>`}</small>`}</div>
         <button type="button" class="texto" id="editar-${esc(b.id)}" data-editar="${esc(b.id)}" aria-label="Editar bus ${esc(b.numero)}">Editar</button></li>`).join('')}</ul>
       ${ver.length > 60 ? `<p class="nota">Hay ${ver.length - 60} más. Usa el buscador.</p>` : ''}
-      ${fuente.demo ? '<p class="nota">En esta demo los buses quedan guardados solo en este navegador, y los reales no reciben GPS. Para eso hay que instalar MiBus en un servidor.</p>' : ''}`;
+      ${fuente.demo ? '<p class="nota">Los buses reales aparecerán en el mapa cuando MiBus tenga un servidor que reciba el GPS de los choferes.</p>' : ''}`;
   }
 
   function creador() {
@@ -83,7 +77,29 @@ export function crearAdmin({ red, fuente, esc, recorridos, estado, enviar, refre
       <h3>Desde San Carlos</h3><ul class="lista">${recorridos().filter((r) => !r.prueba).map(fila).join('')}</ul><p class="nota">Salidas por día, de lunes a viernes.</p>`;
   }
 
-  const html = () => (!fuente.esAdmin ? clave() : `<div class="grupo pestanas" role="group" aria-label="Qué administrar"><button type="button" id="p-buses" data-pestana="buses" aria-pressed="${pestana === 'buses'}">Buses</button><button type="button" id="p-rutas" data-pestana="rutas" aria-pressed="${pestana === 'rutas'}">Recorridos</button></div>
+  /** Sin servidor, los cambios quedan como borrador hasta publicarlos en GitHub. */
+  function publicacion() {
+    if (!fuente.demo) return '';
+    if (pidiendoLlave) return `<form id="form-llave" class="ficha"><h3>Llave para publicar</h3>
+      <p class="nota">Es un permiso de GitHub que solo sirve para cambiar MiBus. Se crea una vez:</p>
+      <ol class="pasos"><li>Abre <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">esta página de GitHub</a>.</li><li>Ponle un nombre y una fecha de vencimiento.</li><li>En "Repository access", elige "Only select repositories" y marca <b>mibus</b>.</li><li>En "Permissions", agrega <b>Contents</b> con "Read and write".</li><li>Créala, cópiala y pégala aquí.</li></ol>
+      <label for="llave">Llave</label><input id="llave" type="password" autocomplete="off" spellcheck="false" required>
+      <label class="opcion"><input type="checkbox" id="recordar"><span>Recordar en este computador<small>No lo marques en uno compartido</small></span></label>
+      <div class="acciones"><button type="button" class="plano" id="sin-llave" data-sin-llave>Cancelar</button><button class="fuerte" id="con-llave">Publicar</button></div></form>`;
+    if (!fuente.sucio) return '<p class="estado-pub">La página principal está al día</p>';
+    return `<div class="ficha"><h3>Tienes cambios sin publicar</h3><p class="nota">Los pasajeros siguen viendo la versión anterior.</p>
+      <div class="acciones"><button type="button" class="plano ${confirmar === 'descartar' ? 'peligro' : ''}" id="descartar" data-descartar>${confirmar === 'descartar' ? 'Sí, descartar' : 'Descartar'}</button><button type="button" class="fuerte" id="publicar" data-publicar ${publicando ? 'disabled' : ''}>${publicando ? 'Publicando…' : 'Publicar'}</button></div></div>`;
+  }
+  async function publicar(llave, recordar) {
+    publicando = true; refrescar();
+    await enviar(async () => {
+      try { await fuente.publicar(llave, recordar); pidiendoLlave = false; }
+      catch (e) { if (e.sinLlave) pidiendoLlave = true; throw e; }
+      finally { publicando = false; }
+    }, 'Publicado. En uno o dos minutos lo ven todos los pasajeros.');
+  }
+
+  const html = () => (!fuente.esAdmin ? '' : `${publicacion()}<div class="grupo pestanas" role="group" aria-label="Qué administrar"><button type="button" id="p-buses" data-pestana="buses" aria-pressed="${pestana === 'buses'}">Buses</button><button type="button" id="p-rutas" data-pestana="rutas" aria-pressed="${pestana === 'rutas'}">Recorridos</button></div>
     ${pestana === 'buses' ? buses() : rutas()}`);
 
   const redibujar = () => { dibujo.mostrar(nuevo); refrescar(); };
@@ -104,6 +120,14 @@ export function crearAdmin({ red, fuente, esc, recorridos, estado, enviar, refre
   async function clic(d) {
     const previo = confirmar;
     if (!d.borrar) confirmar = null;
+    if ('publicar' in d) { if (fuente.llave) await publicar(); else { pidiendoLlave = true; refrescar(); document.getElementById('llave')?.focus(); } return; }
+    if ('sinLlave' in d) { pidiendoLlave = false; refrescar(); return; }
+    if ('descartar' in d) {
+      if (previo !== 'descartar') { confirmar = 'descartar'; refrescar(); return; }
+      editando = null;
+      await enviar(() => fuente.descartar(), 'Volviste a la versión publicada.');
+      return;
+    }
     if (d.pestana) { pestana = d.pestana; editando = null; nuevo = null; redibujar(); }
     else if ('nuevoBus' in d) { editando = 'nuevo'; colorPropio = false; refrescar(); document.getElementById('numero')?.focus(); }
     else if (d.editar) { editando = d.editar; colorPropio = !!estado().buses.find((b) => b.id === editando)?.color; refrescar(); document.getElementById('form-bus')?.scrollIntoView({ block: 'nearest' }); document.getElementById('numero')?.focus(); }
@@ -141,11 +165,11 @@ export function crearAdmin({ red, fuente, esc, recorridos, estado, enviar, refre
 
   async function guardar(form) {
     const v = (id) => document.getElementById(id).value;
-    if (form.id === 'form-clave') { await enviar(() => fuente.entrar(v('clave'))); return; }
+    if (form.id === 'form-llave') { await publicar(v('llave').trim(), document.getElementById('recordar').checked); return; }
     const d = { numero: v('numero'), patente: v('patente'), empresa: v('empresa'), recorrido: v('recorrido'), prueba: document.getElementById('modo-prueba').checked, color: colorPropio ? v('color') : null };
     if (editando !== 'nuevo') d.id = editando;
     let id;
-    const ok = await enviar(async () => { id = await fuente.administrar('guardar-bus', d); }, d.prueba ? `Bus ${d.numero} guardado. Ya va en el mapa.` : `Bus ${d.numero} guardado. Entrégale al chofer su código, está en la lista.`);
+    const ok = await enviar(async () => { id = await fuente.administrar('guardar-bus', d); }, d.prueba ? `Bus ${d.numero} guardado. Ya va en el mapa.` : `Bus ${d.numero} guardado.${fuente.demo ? '' : ' Entrégale al chofer su código, está en la lista.'}`);
     if (ok) { editando = null; filtro = d.numero; refrescar(); }
   }
 

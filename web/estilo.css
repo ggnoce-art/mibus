@@ -128,8 +128,6 @@ small { display: block; font-size: 15px; color: var(--suave) }
 .cabeza { flex: none; display: flex; align-items: center; gap: 8px; padding: 0 var(--orilla) 8px; touch-action: none; user-select: none; -webkit-user-select: none }
 h1 { font-size: 24px; font-weight: 700 }
 #salir { margin-left: auto }
-nav { flex: none; margin: 2px var(--orilla) 10px }
-body:not([data-rol=admin]) nav { display: none }
 .cuerpo::-webkit-scrollbar { display: none }
 .cuerpo { flex: 1; overflow-y: auto; scrollbar-width: none; /* como en iPhone: la barra no le quita ancho a las tarjetas */ overscroll-behavior: contain; padding: 4px var(--orilla) calc(28px + env(safe-area-inset-bottom, 0px)) }
 .viaje { flex: none; position: relative; margin: 2px var(--orilla) 12px; background: var(--tarjeta); border-radius: 14px; display: grid; grid-template-columns: auto minmax(0, 1fr); padding-right: 48px }
@@ -141,6 +139,7 @@ option, optgroup { background: var(--tarjeta); color: var(--tinta) }
 
 h2 { font-size: 22px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; margin-bottom: 10px }
 h3 { font-size: 15px; font-weight: 600; color: var(--suave); margin: 24px 0 8px }
+.nota + .fuerte { margin-top: 12px }
 .nota { color: var(--suave); font-size: 14px; margin: 8px 2px 0 }
 
 /* Listas en tarjeta, con separadores que parten bajo el texto */
@@ -270,3 +269,14 @@ dialog select { background: var(--tarjeta) }
   #dialogo-aviso { margin-bottom: calc(10px + env(safe-area-inset-bottom, 0px)) }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important } }
+
+/* Central */
+#principal { margin-left: auto; font-size: 15px; font-weight: 600; background: var(--campo); border-radius: 20px; padding: 0 16px; line-height: 40px }
+#salir { margin-left: 0 }
+.estado-pub { color: var(--suave); font-size: 15px; margin: 0 2px 14px; display: flex; align-items: center; gap: 8px }
+.estado-pub::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--vivo) }
+.pasos { list-style: decimal; padding-left: 22px; margin: 10px 0; font-size: 15px }
+.pasos li { margin: 6px 0 }
+input[type=checkbox] { width: 22px; min-height: 22px; accent-color: var(--accion); flex: none; margin: 0 }
+button:disabled { opacity: .5; cursor: default }
+#contenido > .ficha:first-child { margin-top: 0 }

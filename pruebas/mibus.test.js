@@ -155,6 +155,23 @@ test('recorridos de prueba: crear, usar, guardar, recuperar y borrar', () => {
   assert.throws(() => d.administrar('borrar-recorrido', { id: 'chillan' }, T), /creados aquí/);
 });
 
+test('lo que se publica no lleva códigos de chofer, y se puede volver a cargar', () => {
+  const { c, id, codigo } = conBus();
+  const pub = JSON.parse(JSON.stringify(c.publicable()));
+  assert.ok(!JSON.stringify(pub).includes(codigo));
+  const d = nueva(pub);
+  assert.equal(d.buses.get(id).numero, '12');
+  assert.match(d.buses.get(id).codigo, /^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+});
+
+test('flota.json publicada: carga, sin códigos y con recorridos que existen', () => {
+  const flota = JSON.parse(readFileSync(new URL('../web/datos/flota.json', import.meta.url)));
+  assert.ok(!Number.isNaN(Date.parse(flota.publicado)));
+  assert.ok(!JSON.stringify(flota).includes('codigo'));
+  const c = nueva(flota);
+  for (const b of c.buses.values()) assert.ok(c.recorrido(b.recorrido), `bus ${b.numero}`);
+});
+
 test('avisos: se juntan, se confirman, vencen y no filtran sesiones', () => {
   const c = nueva(), lugar = { tipo: 'taco', lat: -36.45, lon: -71.8 };
   const id = c.avisar(lugar, 'sesion-aa', T);
@@ -189,6 +206,7 @@ test('API de punta a punta, y los buses sobreviven a un reinicio', async (ctx) =
   for (let i = 0; i < 4; i++) await post('/api/avisos', {});
   assert.equal((await post('/api/avisos', {})).status, 429);
   assert.equal((await fetch(`${url}/`)).status, 200);
+  assert.match(await (await fetch(`${url}/central`)).text(), /MiBus Central/);
   assert.equal((await fetch(`${url}/..%2fservidor%2findex.js`)).status, 404);
   assert.equal((await fetch(`${url}/%E0%A4%A`)).status, 400);
   url = await abrir();

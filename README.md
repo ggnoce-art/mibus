@@ -8,7 +8,8 @@ Beta con 15 recorridos y 20 destinos. Trae un simulador para probar con 100 buse
 
 > Proyecto independiente. No tiene relación con las empresas de buses, con Red Regional, con la Municipalidad de San Carlos ni con el Ministerio de Transportes.
 
-**[Ver la demo](https://ggnoce-art.github.io/mibus/)**: los buses son de prueba.
+- **[MiBus](https://ggnoce-art.github.io/mibus/)**: la página de los pasajeros. Los buses son de prueba.
+- **[Central](https://ggnoce-art.github.io/mibus/central/)**: la página aparte donde se ingresan los buses y recorridos que ven todos.
 
 ## Partir
 
@@ -21,21 +22,21 @@ npm test
 
 En Windows (PowerShell): `$env:CLAVE_ADMIN="elige-una"; npm start`. Si no defines la clave, se crea una y aparece en la consola.
 
-Entra a **Administrar** con esa clave y agrega 100 buses de prueba.
+Los pasajeros usan `http://localhost:3000`. Los buses se administran en `http://localhost:3000/central/`, con esa clave.
 
-La carpeta `web/` también funciona sola, sin servidor, como demo: ahí todo queda guardado en el navegador de cada persona.
+La carpeta `web/` también funciona sola, sin servidor: muestra los buses de `web/datos/flota.json`.
 
 ## Publicar
 
-- **Demo:** se publica sola en GitHub Pages con cada cambio en `web/`. También sirve cualquier hosting estático.
-- **App real:** necesita un hosting con Node 22 o Docker, HTTPS y disco permanente. Define `CLAVE_ADMIN` y `ARCHIVO_DATOS` (una ruta dentro de ese disco), y `TRAS_PROXY=1` si el hosting pone un proxy delante. Usa una sola instancia.
+- **Sin servidor:** se publica sola en GitHub Pages con cada cambio en `web/`. La Central guarda los cambios como borrador en el navegador y, al tocar **Publicar**, escribe `web/datos/flota.json` en este repositorio. Para eso pide un token de GitHub de alcance limitado (solo este repositorio, permiso Contents). Si haces un fork, cambia `REPO` en `web/fuente.js`. Aquí no hay GPS de choferes.
+- **Con servidor:** choferes con GPS en vivo. Necesita un hosting con Node 22 o Docker, HTTPS y disco permanente. Define `CLAVE_ADMIN` y `ARCHIVO_DATOS` (una ruta dentro de ese disco), y `TRAS_PROXY=1` si el hosting pone un proxy delante. Usa una sola instancia.
 
 Las dos se pueden instalar como app desde el navegador.
 
 ## Ingresar buses
 
 - **De prueba:** recorren la ruta solos. Se pueden acelerar ×10 o ×30.
-- **Reales:** necesitan patente. Cada uno recibe un código. El chofer abre `chofer.html`, lo escribe y su teléfono transmite cada 10 segundos.
+- **Reales:** necesitan patente. Cada uno recibe un código. El chofer entra a la Central, toca **Soy chofer**, lo escribe y su teléfono transmite cada 10 segundos.
 
 El GPS de los teléfonos solo funciona si el sitio está en HTTPS (o en `localhost`). El código es una llave: quien lo tenga puede mover ese bus.
 
@@ -43,7 +44,7 @@ Cada bus se ve con el número y el color de su línea (`numero` y `color` en `re
 
 ## Crear recorridos de prueba
 
-En **Administrar > Recorridos**, toca el mapa para marcar el camino. "Ajustar a los caminos" usa el servidor público de OSRM, así que le envía esos puntos.
+En **Central > Recorridos**, toca el mapa para marcar el camino. "Ajustar a los caminos" usa el servidor público de OSRM, así que le envía esos puntos.
 
 ## Estructura
 
@@ -53,9 +54,11 @@ web/
   motor/red.js       recorridos, horarios, simulador y dónde va cada bus
   motor/central.js   buses, GPS, avisos y todas las validaciones
   datos/red.json     localidades, recorridos y horarios  <- lo más fácil de mejorar
-  app.js  admin.js   pantalla del pasajero y de administración
-  chofer.html/.js    transmisión del chofer
-  fuente.js          API o demo
+  datos/flota.json   buses publicados desde la Central
+  index.html app.js  página de los pasajeros
+  central/           página de administración y de choferes
+  admin.js chofer.js lo que hace la Central
+  fuente.js          con servidor o con flota.json
 servidor/index.js    API y archivos, solo módulos de Node
 scripts/trazados.mjs trazados por los caminos
 pruebas/

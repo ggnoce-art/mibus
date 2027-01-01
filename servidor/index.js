@@ -90,7 +90,7 @@ export async function crearServidor({ claveAdmin, archivo = null, reloj = Date.n
   }
 
   async function estatico(ruta) {
-    const f = normalize(join(WEB, ruta === '/' ? 'index.html' : ruta));
+    const f = normalize(join(WEB, ruta.endsWith('/') ? `${ruta}index.html` : ruta));
     if (!f.startsWith(WEB + sep)) throw new ErrorHttp(404, 'No existe.');
     try { return { datos: await readFile(f), tipo: TIPOS[extname(f)] ?? 'application/octet-stream' }; }
     catch { throw new ErrorHttp(404, 'No existe.'); }
@@ -107,6 +107,7 @@ export async function crearServidor({ claveAdmin, archivo = null, reloj = Date.n
       if (ruta.includes('\0')) throw new ErrorHttp(400, 'Dirección no válida.');
       if (ruta.startsWith('/api/')) return json(200, await api(req, ruta));
       if (req.method !== 'GET' && req.method !== 'HEAD') throw new ErrorHttp(405, 'Método no permitido.');
+      if (ruta === '/central') { res.writeHead(301, { location: '/central/' }); return res.end(); }
       const { datos, tipo } = await estatico(ruta);
       res.writeHead(200, { 'content-type': tipo, 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin' });
       res.end(req.method === 'HEAD' ? undefined : datos);

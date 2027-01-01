@@ -1,6 +1,10 @@
-// De dónde salen los buses. Con servidor usa la API. Sin servidor corre una demo
-// dentro del navegador, con la misma central, y guarda lo que crees en este navegador.
+// De dónde salen los buses.
+//  - Con servidor: la API, con GPS de choferes.
+//  - Sin servidor: datos/flota.json, el archivo que publica la Central. Los buses de prueba
+//    se mueven solos y los avisos de la gente quedan en cada navegador.
 import { Central } from './motor/central.js';
+
+export const REPO = { nombre: 'ggnoce-art/mibus', rama: 'main', archivo: 'web/datos/flota.json' };
 
 const leer = (k, donde = 'localStorage') => { try { return globalThis[donde].getItem(k); } catch { return null; } };
 const poner = (k, v, donde = 'localStorage') => { try { if (v == null) globalThis[donde].removeItem(k); else globalThis[donde].setItem(k, v); } catch { /* sin almacenamiento */ } };
@@ -15,10 +19,10 @@ class FuenteApi {
   demo = false;
   #sesion = sesion();
   #desfase = 0;
-  clave = leer('mibus-clave', 'sessionStorage');
+  constructor(central) { this.central = central; this.clave = central ? leer('mibus-clave', 'sessionStorage') : null; }
   ahora() { return Date.now() + this.#desfase; }
   async #pedir(ruta, { cuerpo, admin } = {}) {
-    const r = await fetch(`api/${ruta}`, {
+    const r = await fetch(new URL(`api/${ruta}`, import.meta.url), {
       method: cuerpo ? 'POST' : 'GET', body: cuerpo && JSON.stringify(cuerpo),
       headers: { ...(cuerpo ? { 'content-type': 'application/json' } : {}), ...(admin ? { authorization: `Bearer ${encodeURIComponent(this.clave ?? '')}` } : {}) },
     });
@@ -43,40 +47,89 @@ class FuenteApi {
   votar(id, vigente) { return this.#pedir('votos', { cuerpo: { id, vigente, sesion: this.#sesion } }); }
 }
 
-class FuenteDemo {
+/** Trae lo publicado. El número cambia cada minuto para no recibir una copia vieja. */
+async function traerFlota() {
+  const r = await fetch(new URL(`datos/flota.json?t=${Math.floor(Date.now() / 60_000)}`, import.meta.url));
+  if (!r.ok) throw new Error('No se pudo leer la lista de buses.');
+  return r.json();
+}
+const aBase64 = (txt) => btoa(Array.from(new TextEncoder().encode(txt), (b) => String.fromCharCode(b)).join(''));
+
+class FuenteArchivo {
   demo = true;
-  esAdmin = true;
+  sucio = false; // hay cambios en la Central que no se han publicado
   #sesion = sesion();
-  constructor(red) {
-    let guardado = null;
-    try { guardado = JSON.parse(leer('mibus-demo')); } catch { /* se parte de cero */ }
-    try { this.central = new Central(red, guardado); } catch { guardado = null; this.central = new Central(red); }
-    const c = this.central, t = Date.now();
-    if (!guardado) {
-      c.administrar('flota-prueba', { cantidad: 100 }, t);
-      c.administrar('velocidad', { factor: 10 }, t);
-      this.#guardar();
-    }
-    const cerca = red.localidades['las-arboledas'];
-    c.votar(c.avisar({ tipo: 'taco', lat: cerca.lat, lon: cerca.lon }, 'ejemplo-a', t - 9 * 60_000), true, 'ejemplo-b', t - 4 * 60_000);
+  #revisado = Date.now();
+  constructor(red, flota, central) {
+    this.red = red; this.central = central; this.flota = flota;
+    let borrador = null;
+    if (central) try { borrador = JSON.parse(leer('mibus-borrador')); } catch { /* se parte de lo publicado */ }
+    this.sucio = !!borrador;
+    this.#cargar(borrador ?? flota);
+    const cerca = red.localidades['las-arboledas'], t = Date.now();
+    this.motor.votar(this.motor.avisar({ tipo: 'taco', lat: cerca.lat, lon: cerca.lon }, 'ejemplo-a', t - 9 * 60_000), true, 'ejemplo-b', t - 4 * 60_000);
   }
-  #guardar() { poner('mibus-demo', JSON.stringify(this.central.guardable())); }
+  #cargar(datos) {
+    const nuevo = new Central(this.red, structuredClone(datos));
+    if (this.motor) { nuevo.avisos = this.motor.avisos; nuevo.siguiente = this.motor.siguiente; } // los avisos no se pierden al actualizar
+    this.motor = nuevo;
+  }
+  get esAdmin() { return this.central; }
+  get llave() { return leer('mibus-llave', 'sessionStorage') ?? leer('mibus-llave'); }
   ahora() { return Date.now(); }
-  async estado() { return structuredClone(this.central.estado(this.ahora(), true)); }
-  async administrar(accion, d = {}) { const id = this.central.administrar(accion, structuredClone(d), this.ahora()); this.#guardar(); return id; }
-  async abordo(d) { this.central.posicionPasajero(d, this.#sesion, this.ahora()); }
-  async ocupacion(d) { this.central.avisarOcupacion(d, this.ahora()); }
-  async avisar(d) { this.central.avisar(d, this.#sesion, this.ahora()); }
-  async votar(id, vigente) { this.central.votar(id, vigente, this.#sesion, this.ahora()); }
+  async estado() {
+    if (Date.now() - this.#revisado > 60_000) {
+      this.#revisado = Date.now();
+      const f = await traerFlota().catch(() => null); // sin internet se sigue con lo que hay
+      if (f && f.publicado > this.flota.publicado) { this.flota = f; if (!this.sucio) this.#cargar(f); }
+    }
+    return structuredClone(this.motor.estado(this.ahora(), this.central));
+  }
+  async administrar(accion, d = {}) {
+    const id = this.motor.administrar(accion, structuredClone(d), this.ahora());
+    this.sucio = true;
+    poner('mibus-borrador', JSON.stringify(this.motor.guardable()));
+    return id;
+  }
+  async descartar() { this.sucio = false; poner('mibus-borrador', null); this.#cargar(this.flota); }
+
+  /** Guarda flota.json en GitHub, y con eso se vuelve a publicar la página principal. */
+  async publicar(llave = this.llave, recordar = false) {
+    const url = `https://api.github.com/repos/${REPO.nombre}/contents/${REPO.archivo}`;
+    const headers = { authorization: `Bearer ${llave}`, accept: 'application/vnd.github+json' };
+    const fallar = (msg, sinLlave = false) => { throw Object.assign(new Error(msg), { sinLlave }); };
+    const revisar = (r) => {
+      if (r.status === 401) { this.olvidarLlave(); fallar('GitHub no reconoce esa llave. Puede estar vencida o mal copiada.', true); }
+      if (r.status === 403 || r.status === 404) { this.olvidarLlave(); fallar('La llave no tiene permiso para cambiar MiBus. Revisa el paso de "Contents".', true); }
+      if (r.status === 409 || r.status === 422) fallar('Alguien más publicó recién. Intenta de nuevo.');
+      if (!r.ok) fallar(`GitHub respondió con un error (${r.status}).`);
+      return r.json();
+    };
+    const pedir = (x) => fetch(url + (x ? '' : `?ref=${REPO.rama}&t=${Date.now()}`), { ...x, headers }).catch(() => fallar('No hay conexión con GitHub.'));
+    if (!/^[\w-]{20,}$/.test(llave ?? '')) fallar('Esa llave no parece completa.', true);
+    const { sha } = await revisar(await pedir());
+    const flota = { publicado: new Date().toISOString(), ...this.motor.publicable() };
+    await revisar(await pedir({ method: 'PUT', body: JSON.stringify({ message: 'Actualiza buses y recorridos desde la Central', branch: REPO.rama, sha, content: aBase64(`${JSON.stringify(flota, null, 1)}\n`) }) }));
+    poner('mibus-llave', llave, 'sessionStorage');
+    if (recordar) poner('mibus-llave', llave);
+    this.flota = flota; this.sucio = false;
+    poner('mibus-borrador', null);
+  }
+  olvidarLlave() { poner('mibus-llave', null); poner('mibus-llave', null, 'sessionStorage'); }
+
+  async abordo(d) { this.motor.posicionPasajero(d, this.#sesion, this.ahora()); }
+  async ocupacion(d) { this.motor.avisarOcupacion(d, this.ahora()); }
+  async avisar(d) { this.motor.avisar(d, this.#sesion, this.ahora()); }
+  async votar(id, vigente) { this.motor.votar(id, vigente, this.#sesion, this.ahora()); }
 }
 
-export async function crearFuente(red) {
-  const api = new FuenteApi();
+export async function crearFuente(red, central = false) {
+  const api = new FuenteApi(central);
   try {
     await api.estado();
     poner('mibus-servidor', '1');
     return api;
   } catch { // en un sitio con servidor, una caída no debe disfrazarse de demo
-    return leer('mibus-servidor') === '1' ? api : new FuenteDemo(red);
+    return leer('mibus-servidor') === '1' ? api : new FuenteArchivo(red, await traerFlota(), central);
   }
 }

@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="estilo.css">
 </head>
-<body>
+<body data-modo="pasajero">
 <section class="mapa" aria-label="Mapa de buses">
   <div id="mapa"></div>
   <p class="cinta" id="cinta" hidden></p>
@@ -30,9 +30,7 @@
   <button type="button" class="asa" id="asa" aria-label="Agrandar o achicar el panel"></button>
   <header class="cabeza" id="cabeza">
     <h1><span class="solo-lector">MiBus</span><span class="logo" aria-hidden="true">M<span class="i">ı<svg viewBox="0 0 24 24"><path d="M12 1l3.2 7.3 7.9.8-6 5.3 1.8 7.8L12 18.1l-6.9 4.1 1.8-7.8-6-5.3 7.9-.8z"/></svg></span>Bus</span></h1><span class="firma">by Isha’s</span>
-    <button type="button" class="texto" id="salir">Salir</button>
   </header>
-  <nav class="grupo" aria-label="Secciones"><button type="button" id="ir-ver" data-seccion="ver">Ver buses</button><button type="button" id="ir-admin" data-seccion="admin">Administrar</button></nav>
   <div class="viaje" id="viaje">
     <label for="origen">Estoy en</label><select id="origen"></select>
     <label for="destino">Voy a</label><select id="destino"></select>
@@ -53,12 +51,7 @@
     <p class="lema">Tu bus rural, en vivo</p>
   </div>
   <div class="roles">
-    <button type="button" data-rol="pasajero" class="fuerte">Soy pasajero</button>
-    <button type="button" data-rol="chofer" class="plano">Soy chofer</button>
-    <form id="form-chofer" hidden><label for="codigo-chofer">Código del bus</label><input id="codigo-chofer" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-2345" required><button type="submit" class="fuerte">Continuar</button></form>
-    <button type="button" data-rol="admin" class="plano">Administro buses</button>
-    <form id="form-admin" hidden><label for="clave-ingreso">Clave de administración</label><input id="clave-ingreso" type="password" autocomplete="current-password" required><button type="submit" class="fuerte">Entrar</button></form>
-    <p id="error-ingreso" class="aviso-ingreso" role="alert" hidden></p>
+    <button type="button" id="entrar" class="fuerte">Ver buses</button>
     <p class="nota">San Carlos, Ñuble. Versión beta</p>
   </div>
 </dialog>

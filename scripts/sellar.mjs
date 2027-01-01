@@ -12,8 +12,9 @@ for (const f of await readdir(carpeta, { recursive: true })) {
   const archivo = join(carpeta, f), antes = await readFile(archivo, 'utf8');
   const despues = antes
     .replace(/(from '\.{1,2}\/[\w/-]+\.js)'/g, `$1${v}'`)
-    .replace(/fetch\('(datos\/[\w-]+\.json)'\)/g, `fetch('$1${v}')`)
-    .replace(/((?:src|href)(?:=|": )"(?:vendor\/)?[\w-]+\.(?:js|css|svg|png|json))"/g, `$1${v}"`)
+    .replace(/(import\('\.\/[\w-]+\.js)'/g, `$1${v}'`)
+    .replace(/new URL\('datos\/red\.json'/g, `new URL('datos/red.json${v}'`)
+    .replace(/((?:src|href)(?:=|": )"(?:\.\.\/)?(?:vendor\/)?[\w-]+\.(?:js|css|svg|png|json))"/g, `$1${v}"`)
     .replace(/const CAJA = '[^']*'/, `const CAJA = 'mibus-${version}'`);
   if (despues !== antes) { await writeFile(archivo, despues); console.log('sellado', f); }
 }

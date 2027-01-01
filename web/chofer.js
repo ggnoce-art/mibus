@@ -21,7 +21,7 @@ async function enviar({ coords, timestamp }) {
   if (enviando || coords.accuracy > 200 || Date.now() - timestamp > 30_000 || Date.now() - ultimo < 10_000) return;
   enviando = true; ultimo = Date.now();
   try {
-    const r = await fetch('api/chofer', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ codigo: $('codigo').value, lat: coords.latitude, lon: coords.longitude }) });
+    const r = await fetch(new URL('api/chofer', import.meta.url), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ codigo: $('codigo').value, lat: coords.latitude, lon: coords.longitude }) });
     const x = await r.json().catch(() => ({}));
     if (vigia == null) return;
     if (r.ok) {

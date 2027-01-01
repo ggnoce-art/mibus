@@ -37,6 +37,7 @@ export class Central {
     for (const r of this.propios.values()) r.numero ??= ++ultima;
     this.armados = new Map([...this.propios].map(([id, r]) => [id, armarRecorrido(r, red.localidades)]));
     this.buses = new Map((guardado?.buses ?? []).map((b) => [b.id, b]));
+    for (const b of this.buses.values()) b.codigo ??= nuevoCodigo(); // lo publicado viene sin códigos
     this.sim = guardado?.sim ?? { base: ahora, desde: ahora, factor: 1 };
     this.posiciones = new Map(); // bus -> { lat, lon, km, lejos, fuera, sentido, t, fuente }
     this.pasajeros = new Map();  // bus -> [{ sesion, lat, lon, t }]
@@ -48,6 +49,9 @@ export class Central {
   recorrido(id) { return this.base.get(id) ?? this.armados.get(id); }
   /** Lo que debe sobrevivir a un reinicio. */
   guardable() { return { recorridos: [...this.propios.values()], buses: [...this.buses.values()], sim: this.sim }; }
+
+  /** Lo mismo, pero apto para quedar a la vista de todos: sin códigos de chofer. */
+  publicable() { const g = this.guardable(); return { ...g, buses: g.buses.map(({ codigo, ...b }) => b) }; }
 
   /* ---- Administración ---- */
 
