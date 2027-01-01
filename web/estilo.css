@@ -48,7 +48,7 @@ nav { margin-left: auto; display: flex; gap: 4px }
 nav button { background: none; color: #fff; font-weight: 700; font-size: 15px; padding: 0 10px }
 nav button[aria-pressed=true] { background: #fff; color: var(--verde) }
 h1 { font-size: 24px; line-height: 1.2 }
-.marca span { font-size: 14px }
+.marca .firma { font-size: 14px; white-space: nowrap }
 .viaje { display: grid; grid-template-columns: auto minmax(0, 1fr) 44px; gap: 6px 10px; align-items: center; margin-top: 4px }
 .viaje label { font-size: 15px }
 .viaje select { grid-column: 2; background: #fff; color: #17211d; font-weight: 700; padding: 4px 10px; width: 100%; font-size: 17px }
@@ -198,6 +198,15 @@ a { color: var(--accion) }
 input[type=color] { padding: 4px; width: 84px }
 .ficha input[type=color] { display: block }
 
+/* Logo: la i sin punto (ı) lleva una estrella */
+.logo { white-space: nowrap }
+.logo .i { position: relative }
+.logo svg { position: absolute; left: 50%; top: 0; width: .4em; height: .4em; transform: translate(-50%, -.02em); fill: var(--amarillo) }
+.chofer .logo svg { fill: light-dark(#d99a00, #ffc629) }
+
+#ingreso .firma { font-size: 20px; margin: 2px 0 10px }
+.chofer .firma { font-size: 16px; color: var(--suave) }
+
 /* Ingreso */
 #ingreso { background: var(--verde); color: #fff; width: 100vw; height: 100dvh; max-width: none; max-height: none; border-radius: 0; padding: 12px; overflow-y: auto }
 #ingreso[open] { display: grid }
@@ -214,7 +223,7 @@ input[type=color] { padding: 4px; width: 84px }
 .roles input::placeholder { color: #55635d }
 .aviso-ingreso { background: var(--amarillo); color: #17211d; border-radius: 8px; padding: 10px 14px; margin-top: 14px; max-width: 360px }
 body:not([data-rol=admin]) [data-seccion] { display: none }
-@media (max-width: 420px) { [data-rol=admin] .marca span { display: none } nav button { padding: 0 8px } }
+@media (max-width: 420px) { [data-rol=admin] .marca .firma { display: none } nav button { padding: 0 8px } }
 
 /* Chofer */
 .chofer { display: block; height: auto }

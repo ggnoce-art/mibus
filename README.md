@@ -1,5 +1,7 @@
 # MiBus
 
+*by Isha’s*
+
 Los buses rurales de San Carlos, Ñuble, en vivo en el mapa. El chofer transmite con su teléfono, la gente ve por dónde viene su bus y puede avisar si viene lleno o si hay un taco.
 
 Beta con 15 recorridos y 20 destinos. Trae un simulador para probar con 100 buses o más sin salir a la calle.
