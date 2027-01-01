@@ -1,14 +1,17 @@
 // Primero la red; si falla, la última copia. La API nunca se guarda.
 const CAJA = 'mibus-3';
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', (e) => e.waitUntil(clients.claim()));
+self.addEventListener('activate', (e) => e.waitUntil((async () => {
+  for (const c of await caches.keys()) if (c.startsWith('mibus-') && c !== CAJA) await caches.delete(c);
+  await clients.claim();
+})()));
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.includes('/api/')) return;
   e.respondWith((async () => {
     const caja = await caches.open(CAJA);
     try {
-      const r = await fetch(e.request);
+      const r = await fetch(e.request, { cache: 'no-cache' });
       if (r.ok) await caja.put(e.request, r.clone());
       return r;
     } catch (err) {
