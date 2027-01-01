@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org; connect-src 'self' https://api.github.com https://router.project-osrm.org; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>MiBus en el teléfono</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../icono.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../estilo.css">
+<link rel="stylesheet" href="telefono.css">
+</head>
+<body class="revisar">
+<main>
+  <section class="escenario" id="escenario" aria-label="Vista del teléfono">
+    <div class="marco" id="marco">
+      <iframe id="app" src="../" title="MiBus como se ve en el teléfono"></iframe>
+      <div class="capa" id="capa"></div>
+    </div>
+  </section>
+  <aside>
+    <h1>MiBus en el teléfono</h1>
+    <p class="nota">Úsala como en un teléfono de verdad. Cuando veas algo que cambiar, márcalo.</p>
+    <div class="grupo" id="tamano" role="group" aria-label="Teléfono">
+      <button type="button" data-t="390x844">iPhone</button><button type="button" data-t="360x780">Android</button><button type="button" data-t="320x568">Chico</button>
+    </div>
+    <div class="grupo" id="modo" role="group" aria-label="Modo">
+      <button type="button" data-m="light">Claro</button><button type="button" data-m="dark">Oscuro</button>
+    </div>
+    <button type="button" class="fuerte ancho" id="marcar" aria-pressed="false">Marcar una corrección</button>
+    <form id="nueva" class="ficha" hidden>
+      <label for="texto" id="donde"></label>
+      <textarea id="texto" rows="3" maxlength="500" placeholder="Qué cambiarías aquí" required></textarea>
+      <div class="acciones"><button type="button" class="plano" id="cancelar">Cancelar</button><button type="submit" class="fuerte">Guardar</button></div>
+    </form>
+    <h2 id="cuenta">Correcciones</h2>
+    <p class="nota" id="vacio">Todavía no hay. Quedan guardadas en este navegador.</p>
+    <ol class="lista" id="notas" hidden></ol>
+    <button type="button" class="plano ancho" id="copiar" hidden>Copiar todas</button>
+    <p class="nota" id="aviso" role="status"></p>
+  </aside>
+</main>
+<script type="module" src="telefono.js"></script>
+</body>
+</html>

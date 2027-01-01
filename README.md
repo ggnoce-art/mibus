@@ -10,6 +10,7 @@ Beta con 18 recorridos y 59 destinos. Trae un simulador para probar con 100 buse
 
 - **[MiBus](https://ggnoce-art.github.io/mibus/)**: la página de los pasajeros. Los buses son de prueba.
 - **[Central](https://ggnoce-art.github.io/mibus/central/)**: la página aparte donde se ingresan los buses y recorridos que ven todos.
+- **[En el teléfono](https://ggnoce-art.github.io/mibus/telefono/)**: la app dentro de un teléfono, para revisarla desde el computador y marcar correcciones.
 
 ## Partir
 

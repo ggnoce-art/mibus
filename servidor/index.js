@@ -13,7 +13,7 @@ const TIPOS = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2',
 };
-const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org; connect-src 'self' https://api.github.com https://router.project-osrm.org; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org; connect-src 'self' https://api.github.com https://router.project-osrm.org; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'";
 const comprimir = promisify(gzip), comprimirMas = promisify(brotliCompress);
 const huella = (x) => createHash('sha256').update(x).digest();
 class ErrorHttp extends Error { constructor(codigo, msg) { super(msg); this.codigo = codigo; } }
@@ -198,10 +198,10 @@ export async function crearServidor({ claveAdmin, archivo = null, reloj = Date.n
       if (ruta === '/api/estado' && req.method === 'GET') return await enviar(req, res, estado(new URLSearchParams(consulta).get('v')), { 'content-type': TIPOS['.json'], 'cache-control': 'no-store' });
       if (ruta.startsWith('/api/')) return json(200, await api(req, ruta));
       if (req.method !== 'GET' && req.method !== 'HEAD') throw new ErrorHttp(405, 'Método no permitido.');
-      if (ruta === '/central') { res.writeHead(301, { location: '/central/' }); return res.end(); }
+      if (ruta === '/central' || ruta === '/telefono') { res.writeHead(301, { location: `${ruta}/` }); return res.end(); }
       const x = await estatico(ruta);
       const cabeceras = { 'content-type': x.tipo, 'cache-control': 'no-cache', etag: x.marca };
-      if (x.tipo === TIPOS['.html']) Object.assign(cabeceras, { 'content-security-policy': CSP, 'x-frame-options': 'DENY', 'permissions-policy': 'geolocation=(self), camera=(), microphone=()' });
+      if (x.tipo === TIPOS['.html']) Object.assign(cabeceras, { 'content-security-policy': CSP, 'x-frame-options': 'SAMEORIGIN', 'permissions-policy': 'geolocation=(self), camera=(), microphone=()' });
       if (req.headers['if-none-match'] === x.marca) { res.writeHead(304, { ...comunes, ...cabeceras }); return res.end(); }
       await enviar(req, res, x, cabeceras);
     } catch (e) {

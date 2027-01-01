@@ -287,7 +287,7 @@ test('servidor: clave bloqueada tras fallar, votos por IP, respuesta corta, comp
   const app = await fetch(`${url}/app.js`, { headers: { 'accept-encoding': 'gzip, br' } });
   assert.equal(app.headers.get('content-encoding'), 'br');
   assert.equal((await fetch(`${url}/app.js`, { headers: { 'if-none-match': app.headers.get('etag') } })).status, 304);
-  assert.match((await fetch(`${url}/`)).headers.get('content-security-policy'), /frame-ancestors 'none'/);
+  assert.match((await fetch(`${url}/`)).headers.get('content-security-policy'), /frame-ancestors 'self'/);
   assert.equal((await (await fetch(`${url}/api/salud`)).json()).ok, true);
 
   writeFileSync(archivo, '{"bus'); // se cortó la luz a medio guardar
