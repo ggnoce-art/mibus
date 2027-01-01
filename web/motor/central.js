@@ -32,6 +32,9 @@ export class Central {
     this.localidades = red.localidades;
     this.base = new Map(red.recorridos.map((r) => [r.id, armarRecorrido(r, red.localidades)]));
     this.propios = new Map((guardado?.recorridos ?? []).map((r) => [r.id, r]));
+    // Recorridos guardados antes de que existieran los números de línea.
+    let ultima = Math.max(0, ...[...this.base.values(), ...this.propios.values()].map((x) => x.numero ?? 0));
+    for (const r of this.propios.values()) r.numero ??= ++ultima;
     this.armados = new Map([...this.propios].map(([id, r]) => [id, armarRecorrido(r, red.localidades)]));
     this.buses = new Map((guardado?.buses ?? []).map((b) => [b.id, b]));
     this.sim = guardado?.sim ?? { base: ahora, desde: ahora, factor: 1 };
@@ -108,7 +111,8 @@ export class Central {
     // Las dos puntas siempre son paradas.
     puntos[0].nombre ??= 'Inicio';
     puntos.at(-1).nombre ??= 'Final';
-    const r = { id: `p-${nuevoId()}`, nombre, prueba: true, puntos };
+    const numero = Math.max(0, ...[...this.base.values(), ...this.propios.values()].map((x) => x.numero ?? 0)) + 1;
+    const r = { id: `p-${nuevoId()}`, numero, nombre, prueba: true, puntos };
     if (d.trazo != null) {
       exigir(Array.isArray(d.trazo) && d.trazo.length >= 2 && d.trazo.length <= 5000, 'Trazo no válido.');
       r.trazo = d.trazo.map((p) => { coordenada(p?.[0], p?.[1]); return [p[0], p[1]]; });

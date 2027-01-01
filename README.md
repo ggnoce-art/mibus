@@ -39,7 +39,7 @@ Las dos se pueden instalar como app desde el navegador.
 
 El GPS de los teléfonos solo funciona si el sitio está en HTTPS (o en `localhost`). El código es una llave: quien lo tenga puede mover ese bus.
 
-Cada bus usa el color de su recorrido, salvo que elijas otro al ingresarlo.
+Cada bus se ve con el número y el color de su línea (`numero` y `color` en `red.json`), salvo que elijas otro color al ingresarlo. Los números son provisorios, no oficiales.
 
 ## Crear recorridos de prueba
 

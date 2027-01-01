@@ -11,6 +11,7 @@ Edita `web/datos/red.json`:
 ```json
 {
   "id": "agua-buena",
+  "numero": 11,
   "nombre": "Agua Buena",
   "paradas": ["san-carlos", "agua-buena"],
   "empresas": ["Buses Andrades"],

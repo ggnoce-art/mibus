@@ -143,6 +143,10 @@ test('recorridos de prueba: crear, usar, guardar, recuperar y borrar', () => {
   const id = c.administrar('guardar-recorrido', { nombre: 'Vuelta al cerro', puntos: [{ lat: -36.42, lon: -71.95, nombre: 'Plaza' }, { lat: -36.4, lon: -71.9 }, { lat: -36.38, lon: -71.88 }] }, T);
   assert.deepEqual(c.recorrido(id).paradas.map((p) => p.nombre), ['Plaza', 'Final']);
   c.administrar('guardar-bus', { ...REAL, patente: '', prueba: true, recorrido: id }, T);
+  assert.equal(c.recorrido(id).numero, red.recorridos.length + 1);
+  const viejo = JSON.parse(JSON.stringify(c.guardable()));
+  delete viejo.recorridos[0].numero;
+  assert.equal(nueva(viejo).recorrido(id).numero, red.recorridos.length + 1, 'completa los guardados sin número');
   const d = nueva(JSON.parse(JSON.stringify(c.guardable())));
   assert.equal(d.buses.size, 1);
   assert.ok(d.recorrido(id).linea.largo > 5);
